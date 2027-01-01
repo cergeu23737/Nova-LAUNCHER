@@ -8,7 +8,9 @@ The first Android project skeleton is in place:
 
 - Kotlin + Jetpack Compose.
 - Android launcher entry point (HOME intent).
-- First-run two-step design selection: platform collection, then visual style.
+- First-run theme selection: platform collection, then visual style.
+- A `+ Add` action on the first screen to import a local `.theme-nova` file.
+- Basic import validation (file size, JSON syntax, format identifier, version, and theme name); the imported theme is saved as the selected theme.
 - Saved design selection using Android app preferences.
 - Installed-app discovery, search, and launch.
 - Minimum Android version: Android 8.0 (API 26).
@@ -34,7 +36,7 @@ Proposed publishing flow:
 3. A human review checks for prohibited 18+ content and performs an additional safety/content review.
 4. Approved releases are published to the project's GitHub-hosted catalogue.
 
-Local theme imports must also be validated before installation. Virus scanning is a useful signal, not a guarantee that a file is safe.
+Local theme imports are currently JSON-based `.theme-nova` files. The first importer validates the file structure and stores the selected theme metadata; full visual token application, asset packaging, and deeper security validation are still planned. Virus scanning is a useful signal, not a guarantee that a file is safe.
 
 ## Planned companion tools
 
