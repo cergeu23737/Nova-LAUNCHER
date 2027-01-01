@@ -50,6 +50,40 @@ class MainActivity : ComponentActivity() {
             var cornerRadius by remember { mutableStateOf("18") }
             var status by remember { mutableStateOf("Edit the details, then export your .theme-nova file.") }
 
+            val openTheme = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument()
+            ) { uri ->
+                if (uri != null) {
+                    try {
+                        val raw = contentResolver.openInputStream(uri)?.use { stream ->
+                            val bytes = stream.readBytes()
+                            require(bytes.size <= NovaOctaviaPower.MAX_THEME_BYTES) { "Theme file is larger than 512 KB." }
+                            bytes.toString(Charsets.UTF_8)
+                        } ?: error("Cannot read this file.")
+                        when (val parsed = NovaOctaviaPower.parse(raw)) {
+                            is ThemeParseResult.Success -> {
+                                val json = JSONObject(raw)
+                                val colors = json.optJSONObject("colors") ?: JSONObject()
+                                name = parsed.theme.name
+                                author = parsed.theme.author
+                                description = parsed.theme.description
+                                background = colors.optString("background", "#101116")
+                                surface = colors.optString("surface", "#1A1C23")
+                                primary = colors.optString("primary", "#B8C7FF")
+                                secondary = colors.optString("secondary", "#8296BE")
+                                muted = colors.optString("muted", "#BEC2CD")
+                                onBackground = colors.optString("onBackground", "#FFFFFF")
+                                cornerRadius = parsed.theme.palette.cornerRadiusDp.toString()
+                                status = "Theme opened. You can edit and export it."
+                            }
+                            is ThemeParseResult.Error -> status = parsed.message
+                        }
+                    } catch (_: Exception) {
+                        status = "Could not open theme file."
+                    }
+                }
+            }
+
             val saveFile = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("application/json")
             ) { uri ->
@@ -114,6 +148,10 @@ class MainActivity : ComponentActivity() {
                                 Spacer(Modifier.weight(1f).height(34.dp).background(color, RoundedCornerShape(8.dp)))
                             }
                         }
+                        Button(
+                            onClick = { openTheme.launch(arrayOf("*/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Open existing theme") }
                         Button(
                             onClick = { saveFile.launch(name.trim().ifBlank { "My-Nova-Theme" } + ".theme-nova") },
                             modifier = Modifier.fillMaxWidth(),
