@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.nova.octavia.NovaOctaviaPower
 import com.nova.octavia.NovaTheme
 import com.nova.octavia.ThemeParseResult
@@ -86,12 +88,22 @@ class MainActivity : ComponentActivity() {
             }
 
             val palette = if (selectedCategory == "Custom") importedTheme?.palette else NovaOctaviaPower.preset(selectedStyle.orEmpty())
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(palette?.primary ?: android.graphics.Color.rgb(184, 199, 255)),
-                background = Color(palette?.background ?: android.graphics.Color.rgb(16, 17, 22)),
-                surface = Color(palette?.surface ?: android.graphics.Color.rgb(26, 28, 35)),
-                onBackground = Color(palette?.onBackground ?: android.graphics.Color.WHITE)
-            )) {
+            val radius = (palette?.cornerRadiusDp ?: 18).dp
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Color(palette?.primary ?: android.graphics.Color.rgb(184, 199, 255)),
+                    secondary = Color(palette?.secondary ?: android.graphics.Color.rgb(130, 150, 190)),
+                    background = Color(palette?.background ?: android.graphics.Color.rgb(16, 17, 22)),
+                    surface = Color(palette?.card ?: android.graphics.Color.rgb(26, 28, 35)),
+                    onBackground = Color(palette?.onBackground ?: android.graphics.Color.WHITE),
+                    onSurface = Color(palette?.onBackground ?: android.graphics.Color.WHITE)
+                ),
+                shapes = Shapes(
+                    small = RoundedCornerShape((radius.value * 0.55f).dp),
+                    medium = RoundedCornerShape(radius),
+                    large = RoundedCornerShape((radius.value * 1.25f).dp)
+                )
+            ) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
                         selectedCategory == null -> CategoryPicker(
