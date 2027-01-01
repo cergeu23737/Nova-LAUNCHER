@@ -1,0 +1,79 @@
+package com.nova.octavia
+
+import android.graphics.Color
+import org.json.JSONObject
+
+/**
+ * Nova Octavia Power — parser and runtime palette for .theme-nova packages.
+ * Theme files are data-only JSON. They never contain executable code.
+ */
+data class NovaTheme(
+    val name: String,
+    val category: String,
+    val style: String,
+    val author: String,
+    val description: String,
+    val palette: NovaPalette,
+    val rawJson: String
+)
+
+data class NovaPalette(
+    val background: Int = Color.rgb(16, 17, 22),
+    val surface: Int = Color.rgb(26, 28, 35),
+    val primary: Int = Color.rgb(184, 199, 255),
+    val onBackground: Int = Color.WHITE
+)
+
+sealed class ThemeParseResult {
+    data class Success(val theme: NovaTheme) : ThemeParseResult()
+    data class Error(val message: String) : ThemeParseResult()
+}
+
+object NovaOctaviaPower {
+    const val ENGINE_NAME = "Nova Octavia Power"
+    const val FORMAT_ID = "nova-theme"
+    const val FORMAT_VERSION = 1
+    const val MAX_THEME_BYTES = 512 * 1024
+
+    fun parse(raw: String): ThemeParseResult {
+        if (raw.toByteArray(Charsets.UTF_8).size > MAX_THEME_BYTES) {
+            return ThemeParseResult.Error("Theme file is larger than 512 KB.")
+        }
+        return try {
+            val json = JSONObject(raw)
+            if (json.optString("format") != FORMAT_ID || json.optInt("version") != FORMAT_VERSION) {
+                return ThemeParseResult.Error("Unsupported Nova theme format or version.")
+            }
+            val name = json.optString("name").trim()
+            if (name.isEmpty() || name.length > 64) {
+                return ThemeParseResult.Error("Theme name must contain 1–64 characters.")
+            }
+            val colors = json.optJSONObject("colors") ?: JSONObject()
+            val palette = NovaPalette(
+                background = color(colors, "background", Color.rgb(16, 17, 22)),
+                surface = color(colors, "surface", Color.rgb(26, 28, 35)),
+                primary = color(colors, "primary", Color.rgb(184, 199, 255)),
+                onBackground = color(colors, "onBackground", Color.WHITE)
+            )
+            ThemeParseResult.Success(
+                NovaTheme(
+                    name = name,
+                    category = json.optString("category", "Custom").take(64),
+                    style = json.optString("style", name).take(64),
+                    author = json.optString("author", "Unknown").take(64),
+                    description = json.optString("description", "").take(500),
+                    palette = palette,
+                    rawJson = raw
+                )
+            )
+        } catch (_: Exception) {
+            ThemeParseResult.Error("The file is not valid Nova theme JSON.")
+        }
+    }
+
+    private fun color(json: JSONObject, key: String, fallback: Int): Int {
+        val value = json.optString(key, "")
+        if (!value.matches(Regex("^#[0-9A-Fa-f]{6}$"))) return fallback
+        return try { Color.parseColor(value) } catch (_: Exception) { fallback }
+    }
+}
