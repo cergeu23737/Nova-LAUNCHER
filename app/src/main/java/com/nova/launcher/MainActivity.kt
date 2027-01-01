@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val palette = if (selectedCategory == "Custom") importedTheme?.palette else NovaOctaviaPower.preset(selectedStyle.orEmpty())
+            val visuals = importedTheme?.takeIf { selectedCategory == "Custom" }?.visuals ?: NovaOctaviaPower.visualPreset(selectedStyle.orEmpty())
             val radius = (palette?.cornerRadiusDp ?: 18).dp
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -138,7 +139,8 @@ class MainActivity : ComponentActivity() {
                             query = query,
                             onQueryChange = { query = it },
                             onChangeStyle = { selectedCategory = null; selectedStyle = null },
-                            onOpenApp = ::launchApp
+                            onOpenApp = ::launchApp,
+                            visuals = visuals
                         )
                     }
                 }
@@ -262,13 +264,15 @@ private fun HomeScreen(
     query: String,
     onQueryChange: (String) -> Unit,
     onChangeStyle: () -> Unit,
-    onOpenApp: (String) -> Unit
+    onOpenApp: (String) -> Unit,
+    visuals: com.nova.octavia.NovaVisuals
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("NOVA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                Text("Good day", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                if (visuals.showClock) Text("9:41  ·  Good day", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                else Text("Good day", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(style, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
             }
             Button(onClick = onChangeStyle) { Text("Style") }
@@ -284,7 +288,7 @@ private fun HomeScreen(
             Text("${apps.size}", color = Color.LightGray)
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 92.dp),
+            columns = GridCells.Fixed(visuals.columns),
             modifier = Modifier.fillMaxSize().padding(top = 12.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -293,8 +297,9 @@ private fun HomeScreen(
             items(apps, key = { it.packageName }) { app ->
                 Card(
                     Modifier.fillMaxWidth().clickable { onOpenApp(app.packageName) },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(18.dp)
+                    colors = CardDefaults.cardColors(containerColor = if (visuals.tileStyle == "glass") MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surface),
+                    border = if (visuals.tileStyle == "outlined") androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)) else null,
+                    shape = RoundedCornerShape(if (visuals.tileStyle == "outlined") 8.dp else 18.dp)
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
