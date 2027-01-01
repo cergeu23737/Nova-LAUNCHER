@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -267,7 +270,12 @@ private fun HomeScreen(
     onOpenApp: (String) -> Unit,
     visuals: com.nova.octavia.NovaVisuals
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 24.dp)) {
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val accentColor = MaterialTheme.colorScheme.primary
+    val backdrop = if (visuals.backgroundStyle == "gradient") {
+        Brush.verticalGradient(listOf(backgroundColor, accentColor.copy(alpha = 0.24f), backgroundColor))
+    } else Brush.verticalGradient(listOf(backgroundColor, backgroundColor))
+    Column(Modifier.fillMaxSize().background(backdrop).padding(horizontal = 18.dp, vertical = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("NOVA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
@@ -294,14 +302,16 @@ private fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(apps, key = { it.packageName }) { app ->
+            items(apps, key = { it.packageName }, span = { item ->
+                if (visuals.layout == "dashboard" && item == apps.firstOrNull()) GridItemSpan(maxLineSpan) else GridItemSpan(1)
+            }) { app ->
                 Card(
-                    Modifier.fillMaxWidth().clickable { onOpenApp(app.packageName) },
+                    Modifier.fillMaxWidth().then(if (visuals.layout == "dashboard" && app == apps.firstOrNull()) Modifier.padding(bottom = 2.dp) else Modifier).clickable { onOpenApp(app.packageName) },
                     colors = CardDefaults.cardColors(containerColor = if (visuals.tileStyle == "glass") MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surface),
                     border = if (visuals.tileStyle == "outlined") androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)) else null,
                     shape = RoundedCornerShape(if (visuals.tileStyle == "outlined") 8.dp else 18.dp)
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp),
+                    Column(Modifier.fillMaxWidth().then(if (visuals.layout == "list") Modifier.padding(horizontal = 8.dp, vertical = 2.dp) else Modifier.padding(12.dp)).then(if (visuals.layout == "dashboard" && app == apps.firstOrNull()) Modifier.padding(vertical = 12.dp) else Modifier),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
                         Text(app.title.take(1).uppercase(), style = MaterialTheme.typography.headlineSmall,
