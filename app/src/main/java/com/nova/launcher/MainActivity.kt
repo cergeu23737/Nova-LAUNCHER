@@ -12,6 +12,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,6 +53,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -337,8 +340,15 @@ private fun CategoryPicker(
 private fun CategoryMark(category: String, accent: Color, selected: Boolean) {
     val markSize = if (selected) 92.dp else 48.dp
     when (category) {
+        "Apple" -> Image(
+            painter = painterResource(R.drawable.ic_brand_apple),
+            contentDescription = "Apple",
+            modifier = Modifier.size(markSize),
+            contentScale = ContentScale.Fit
+        )
         "Microsoft" -> {
-            Column(Modifier.size(markSize), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            val pane = if (selected) 44.dp else 22.dp
+            Column(Modifier.size(pane), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     listOf(Color(0xFFF35325), Color(0xFF81BC06)).forEach {
                         Box(Modifier.weight(1f).fillMaxSize().background(it))
@@ -351,37 +361,18 @@ private fun CategoryMark(category: String, accent: Color, selected: Boolean) {
                 }
             }
         }
-        "Apple" -> Canvas(Modifier.size(markSize)) {
-            val w = size.width
-            val h = size.height
-            val apple = androidx.compose.ui.graphics.Path().apply {
-                moveTo(w * .51f, h * .28f)
-                cubicTo(w * .36f, h * .15f, w * .13f, h * .28f, w * .12f, h * .53f)
-                cubicTo(w * .10f, h * .76f, w * .25f, h * .96f, w * .40f, h * .91f)
-                cubicTo(w * .48f, h * .88f, w * .53f, h * .88f, w * .61f, h * .91f)
-                cubicTo(w * .79f, h * .97f, w * .91f, h * .70f, w * .89f, h * .49f)
-                cubicTo(w * .75f, h * .40f, w * .63f, h * .42f, w * .51f, h * .50f)
-                cubicTo(w * .58f, h * .39f, w * .57f, h * .29f, w * .51f, h * .28f)
-                close()
-            }
-            drawPath(apple, Color.White)
-            val leaf = androidx.compose.ui.graphics.Path().apply {
-                moveTo(w * .53f, h * .23f)
-                cubicTo(w * .54f, h * .10f, w * .68f, h * .04f, w * .78f, h * .08f)
-                cubicTo(w * .77f, h * .20f, w * .66f, h * .27f, w * .53f, h * .23f)
-                close()
-            }
-            drawPath(leaf, Color.White)
-        }
-        "Xbox" -> Canvas(Modifier.size(markSize)) {
-            drawCircle(Color(0xFF107C10))
-            val pad = size.width * .22f
-            drawLine(Color.White, androidx.compose.ui.geometry.Offset(pad, pad), androidx.compose.ui.geometry.Offset(size.width - pad, size.height - pad), strokeWidth = size.width * .13f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-            drawLine(Color.White, androidx.compose.ui.geometry.Offset(size.width - pad, pad), androidx.compose.ui.geometry.Offset(pad, size.height - pad), strokeWidth = size.width * .13f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        }
-        "PlayStation" -> Box(Modifier.size(markSize), contentAlignment = Alignment.Center) {
-            Text("PS", color = accent, fontSize = if (selected) 64.sp else 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-5).sp)
-        }
+        "Xbox" -> Image(
+            painter = painterResource(R.drawable.ic_brand_xbox),
+            contentDescription = "Xbox",
+            modifier = Modifier.size(markSize),
+            contentScale = ContentScale.Fit
+        )
+        "PlayStation" -> Image(
+            painter = painterResource(R.drawable.ic_brand_playstation),
+            contentDescription = "PlayStation",
+            modifier = Modifier.size(width = markSize * 1.15f, height = markSize),
+            contentScale = ContentScale.Fit
+        )
         "Nintendo" -> Box(
             Modifier.size(width = markSize * 1.18f, height = markSize * .78f)
                 .background(Color(0xFFE60012), RoundedCornerShape(28)),
