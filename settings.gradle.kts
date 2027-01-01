@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "NovaLauncher"
-include(":app")
+include(":app", ":octavia", ":creator")
