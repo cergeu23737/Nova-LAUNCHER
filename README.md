@@ -10,7 +10,8 @@ The first Android project skeleton is in place:
 - Android launcher entry point (HOME intent).
 - First-run theme selection: platform collection, then visual style.
 - A `+ Add` action on the first screen to import a local `.theme-nova` file.
-- Basic import validation (file size, JSON syntax, format identifier, version, and theme name); the imported theme is saved as the selected theme.
+- Nova Octavia Power engine parses `.theme-nova` packages and applies their color palette to the launcher.
+- Nova Creator for Android is included as a separate app module and exports themes validated by the same engine.
 - Saved design selection using Android app preferences.
 - Installed-app discovery, search, and launch.
 - Minimum Android version: Android 8.0 (API 26).
@@ -36,12 +37,17 @@ Proposed publishing flow:
 3. A human review checks for prohibited 18+ content and performs an additional safety/content review.
 4. Approved releases are published to the project's GitHub-hosted catalogue.
 
-Local theme imports are currently JSON-based `.theme-nova` files. The first importer validates the file structure and stores the selected theme metadata; full visual token application, asset packaging, and deeper security validation are still planned. Virus scanning is a useful signal, not a guarantee that a file is safe.
+Local theme imports are currently JSON-based `.theme-nova` files. Nova Octavia Power validates the format, version, size, name, and color values, then applies the supported palette. Icon packs, wallpapers, layout presets, asset bundles, and deeper security validation remain future work. Theme files are data-only and must never contain executable code. Virus scanning is a useful signal, not a guarantee that a file is safe.
+
+## Android modules
+
+- `:app` — Nova Launcher.
+- `:octavia` — Nova Octavia Power shared theme engine.
+- `:creator` — Nova Creator for Android, which creates and exports `.theme-nova` files using the shared engine.
 
 ## Planned companion tools
 
 - **Nova Theme Store** — theme catalogue shared with the future Nova OS ecosystem.
-- **Nova Creator** — future editor for creating themes, with a longer-term goal of authoring Nova OS apps and components.
 
 ## Android limitation
 
