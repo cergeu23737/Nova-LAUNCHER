@@ -409,60 +409,100 @@ private fun HomeScreen(
     onOpenApp: (String) -> Unit,
     visuals: com.nova.octavia.NovaVisuals
 ) {
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val accentColor = MaterialTheme.colorScheme.primary
-    val backdrop = if (visuals.backgroundStyle == "gradient") {
-        Brush.verticalGradient(listOf(backgroundColor, accentColor.copy(alpha = 0.24f), backgroundColor))
-    } else Brush.verticalGradient(listOf(backgroundColor, backgroundColor))
-    Column(Modifier.fillMaxSize().background(backdrop).padding(horizontal = 18.dp, vertical = 24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("NOVA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                if (visuals.showClock) Text(tr(language, "9:41  ·  Добрый день", "9:41  ·  Good day", "9:41  ·  Добрий день"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                else Text(tr(language, "Добрый день", "Good day", "Добрий день"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(style, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+    val accent = MaterialTheme.colorScheme.primary
+    val isGlass = style.equals("Liquid Glass", true)
+    val isAero = style.equals("Frutiger Aero", true) || style.equals("Windows 7", true)
+    val isWii = style.equals("Wii Era", true)
+    val backdrop = when {
+        isGlass -> Brush.linearGradient(listOf(Color(0xFF0E111A), Color(0xFF283246), Color(0xFF11141D)))
+        isAero -> Brush.linearGradient(listOf(Color(0xFF063B58), Color(0xFF0786A0), Color(0xFF102B53)))
+        isWii -> Brush.verticalGradient(listOf(Color(0xFFE9F7FF), Color(0xFFB9DDED), Color(0xFFF7FCFF)))
+        style.contains("Xbox", true) -> Brush.linearGradient(listOf(Color(0xFF07190D), Color(0xFF1C4728), Color(0xFF07120A)))
+        style.contains("PlayStation", true) -> Brush.linearGradient(listOf(Color(0xFF10172A), Color(0xFF30446F), Color(0xFF111522)))
+        style.contains("Nintendo", true) -> Brush.linearGradient(listOf(Color(0xFF24131B), Color(0xFF571D30), Color(0xFF15121A)))
+        else -> Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))
+    }
+    Box(Modifier.fillMaxSize().background(backdrop)) {
+        if (isGlass || isAero) Canvas(Modifier.fillMaxSize()) {
+            drawCircle(Color.White.copy(alpha = .07f), size.width * .40f,
+                center = androidx.compose.ui.geometry.Offset(size.width * .95f, size.height * .10f))
+            drawCircle(accent.copy(alpha = .12f), size.width * .25f,
+                center = androidx.compose.ui.geometry.Offset(size.width * .06f, size.height * .66f))
+        }
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 22.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("NOVA", color = accent, style = MaterialTheme.typography.labelLarge,
+                        letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+                    Text(if (visuals.showClock) tr(language, "9:41  ·  Добрый день", "9:41  ·  Good day", "9:41  ·  Добрий день")
+                        else tr(language, "Добрый день", "Good day", "Добрий день"),
+                        style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(style, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                OutlinedButton(onClick = onChangeStyle, shape = RoundedCornerShape(24.dp)) {
+                    Text(tr(language, "Темы", "Themes", "Теми"), fontWeight = FontWeight.SemiBold)
+                }
             }
-            Button(onClick = onChangeStyle) { Text(tr(language, "Темы", "Themes", "Теми")) }
-        }
-        OutlinedTextField(
-            value = query, onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
-            singleLine = true, label = { Text(tr(language, "Поиск приложений", "Search apps", "Пошук програм")) }, shape = RoundedCornerShape(16.dp)
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tr(language, "Приложения", "Applications", "Програми"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            Text("${apps.size}", color = Color.LightGray)
-        }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(if (visuals.layout == "list") 1 else visuals.columns),
-            modifier = Modifier.fillMaxSize().padding(top = 12.dp),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(apps, key = { it.packageName }, span = { item ->
-                if (visuals.layout == "dashboard" && item == apps.firstOrNull()) GridItemSpan(maxLineSpan) else GridItemSpan(1)
-            }) { app ->
-                Card(
-                    Modifier.fillMaxWidth().then(if (visuals.layout == "dashboard" && app == apps.firstOrNull()) Modifier.padding(bottom = 2.dp) else Modifier).clickable { onOpenApp(app.packageName) },
-                    colors = CardDefaults.cardColors(containerColor = if (visuals.tileStyle == "glass") MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surface),
-                    border = if (visuals.tileStyle == "outlined") androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)) else null,
-                    shape = RoundedCornerShape(if (visuals.tileStyle == "outlined") 8.dp else 18.dp)
-                ) {
-                    Column(Modifier.fillMaxWidth().then(if (visuals.layout == "list") Modifier.padding(horizontal = 8.dp, vertical = 2.dp) else Modifier.padding(12.dp)).then(if (visuals.layout == "dashboard" && app == apps.firstOrNull()) Modifier.padding(vertical = 12.dp) else Modifier),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center) {
-                        AndroidView(
-                            factory = { context -> ImageView(context).apply {
-                                scaleType = ImageView.ScaleType.FIT_CENTER
-                                setImageDrawable(app.icon)
-                            } },
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Text(app.title, style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
-                            maxLines = 2, modifier = Modifier.padding(top = 8.dp))
+            OutlinedTextField(
+                value = query, onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 18.dp),
+                singleLine = true,
+                label = { Text(tr(language, "Поиск приложений", "Search apps", "Пошук програм")) },
+                shape = RoundedCornerShape(if (isGlass) 26.dp else 18.dp)
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
+                Text(tr(language, "Приложения", "Applications", "Програми"),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("${apps.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(if (visuals.layout == "list") 1 else visuals.columns.coerceIn(2, 4)),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(apps, key = { it.packageName }) { app ->
+                    Card(
+                        Modifier.fillMaxWidth().height(if (visuals.layout == "list") 72.dp else 124.dp)
+                            .clickable { onOpenApp(app.packageName) },
+                        colors = CardDefaults.cardColors(containerColor = when {
+                            isGlass || visuals.tileStyle == "glass" -> Color.White.copy(alpha = .11f)
+                            isWii -> Color.White.copy(alpha = .86f)
+                            else -> MaterialTheme.colorScheme.surface.copy(alpha = .88f)
+                        }),
+                        border = androidx.compose.foundation.BorderStroke(
+                            if (isGlass || visuals.tileStyle == "glass") 1.dp else .6.dp,
+                            if (isGlass || visuals.tileStyle == "glass") Color.White.copy(alpha = .23f)
+                            else accent.copy(alpha = .18f)
+                        ),
+                        shape = RoundedCornerShape(if (isGlass) 26.dp else if (isWii) 22.dp else 18.dp)
+                    ) {
+                        if (visuals.layout == "list") {
+                            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                AndroidView(factory = { context -> ImageView(context).apply {
+                                    scaleType = ImageView.ScaleType.FIT_CENTER
+                                    setImageDrawable(app.icon)
+                                } }, modifier = Modifier.size(42.dp))
+                                Text(app.title, Modifier.padding(start = 14.dp),
+                                    style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                            }
+                        } else {
+                            Column(Modifier.fillMaxSize().padding(10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center) {
+                                AndroidView(factory = { context -> ImageView(context).apply {
+                                    scaleType = ImageView.ScaleType.FIT_CENTER
+                                    setImageDrawable(app.icon)
+                                } }, modifier = Modifier.size(48.dp))
+                                Text(app.title, style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+                                    maxLines = 2, modifier = Modifier.padding(top = 8.dp))
+                            }
+                        }
                     }
                 }
             }
