@@ -14,6 +14,7 @@ data class NovaTheme(
     val author: String,
     val description: String,
     val palette: NovaPalette,
+    val visuals: NovaVisuals = NovaVisuals(),
     val rawJson: String
 )
 
@@ -28,6 +29,14 @@ data class NovaPalette(
     val cornerRadiusDp: Int = 18
 )
 
+data class NovaVisuals(
+    val layout: String = "grid",
+    val backgroundStyle: String = "solid",
+    val tileStyle: String = "flat",
+    val columns: Int = 3,
+    val showClock: Boolean = true
+)
+
 sealed class ThemeParseResult {
     data class Success(val theme: NovaTheme) : ThemeParseResult()
     data class Error(val message: String) : ThemeParseResult()
@@ -36,7 +45,7 @@ sealed class ThemeParseResult {
 object NovaOctaviaPower {
     const val ENGINE_NAME = "Nova Octavia Power"
     const val FORMAT_ID = "nova-theme"
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
     const val MAX_THEME_BYTES = 512 * 1024
 
     fun preset(style: String): NovaPalette = when (style.lowercase()) {
@@ -109,13 +118,21 @@ object NovaOctaviaPower {
         else -> NovaPalette()
     }
 
+    fun visualPreset(style: String): NovaVisuals = when (style.lowercase()) {
+        "windows 7", "frutiger aero" -> NovaVisuals(layout = "dashboard", backgroundStyle = "gradient", tileStyle = "glass", columns = 3)
+        "wii era", "minimal era" -> NovaVisuals(layout = "grid", backgroundStyle = "solid", tileStyle = "outlined", columns = 3)
+        "xbox 360", "original xbox", "modern xbox", "playstation 1", "playstation 2", "playstation 5", "nintendo switch" -> NovaVisuals(layout = "dashboard", backgroundStyle = "gradient", tileStyle = "flat", columns = 3)
+        "windows classic", "original macintosh", "classic desktop", "nes era" -> NovaVisuals(layout = "list", backgroundStyle = "solid", tileStyle = "outlined", columns = 2)
+        else -> NovaVisuals()
+    }
+
     fun parse(raw: String): ThemeParseResult {
         if (raw.toByteArray(Charsets.UTF_8).size > MAX_THEME_BYTES) {
             return ThemeParseResult.Error("Theme file is larger than 512 KB.")
         }
         return try {
             val json = JSONObject(raw)
-            if (json.optString("format") != FORMAT_ID || json.optInt("version") != FORMAT_VERSION) {
+            if (json.optString("format") != FORMAT_ID || json.optInt("version") !in 1..FORMAT_VERSION) {
                 return ThemeParseResult.Error("Unsupported Nova theme format or version.")
             }
             val name = json.optString("name").trim()
@@ -133,6 +150,14 @@ object NovaOctaviaPower {
                 card = color(colors, "card", Color.rgb(26, 28, 35)),
                 cornerRadiusDp = json.optInt("cornerRadiusDp", 18).coerceIn(4, 32)
             )
+            val visualJson = json.optJSONObject("visuals") ?: JSONObject()
+            val visuals = NovaVisuals(
+                layout = visualJson.optString("layout", "grid").takeIf { it in setOf("grid", "dashboard", "list") } ?: "grid",
+                backgroundStyle = visualJson.optString("backgroundStyle", "solid").takeIf { it in setOf("solid", "gradient") } ?: "solid",
+                tileStyle = visualJson.optString("tileStyle", "flat").takeIf { it in setOf("flat", "glass", "outlined") } ?: "flat",
+                columns = visualJson.optInt("columns", 3).coerceIn(2, 5),
+                showClock = visualJson.optBoolean("showClock", true)
+            )
             ThemeParseResult.Success(
                 NovaTheme(
                     name = name,
@@ -141,6 +166,7 @@ object NovaOctaviaPower {
                     author = json.optString("author", "Unknown").take(64),
                     description = json.optString("description", "").take(500),
                     palette = palette,
+                    visuals = visuals,
                     rawJson = raw
                 )
             )
