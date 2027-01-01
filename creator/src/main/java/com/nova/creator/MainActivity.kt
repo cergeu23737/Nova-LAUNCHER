@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
+import com.nova.octavia.NovaOctaviaPower
+import com.nova.octavia.ThemeParseResult
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,6 +63,10 @@ class MainActivity : ComponentActivity() {
                                 .put("surface", surface.trim())
                                 .put("primary", primary.trim())
                                 .put("onBackground", onBackground.trim()))
+                        when (val validation = NovaOctaviaPower.parse(json.toString())) {
+                            is ThemeParseResult.Success -> Unit
+                            is ThemeParseResult.Error -> error(validation.message)
+                        }
                         contentResolver.openOutputStream(uri)?.use {
                             it.write(json.toString(2).toByteArray(Charsets.UTF_8))
                         } ?: error("Cannot open the selected file.")
