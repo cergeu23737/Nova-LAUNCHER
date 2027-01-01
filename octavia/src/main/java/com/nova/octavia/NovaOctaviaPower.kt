@@ -41,48 +41,70 @@ object NovaOctaviaPower {
 
     fun preset(style: String): NovaPalette = when (style.lowercase()) {
         "frutiger aero" -> NovaPalette(
-            background = Color.rgb(18, 75, 103),
-            surface = Color.rgb(31, 125, 151),
-            primary = Color.rgb(130, 235, 238),
-            onBackground = Color.WHITE,
-            secondary = Color.rgb(76, 183, 204),
-            muted = Color.rgb(206, 235, 238),
-            card = Color.rgb(31, 125, 151),
-            cornerRadiusDp = 22
+            background = Color.rgb(18, 75, 103), surface = Color.rgb(31, 125, 151),
+            primary = Color.rgb(130, 235, 238), onBackground = Color.WHITE,
+            secondary = Color.rgb(76, 183, 204), muted = Color.rgb(206, 235, 238),
+            card = Color.rgb(31, 125, 151), cornerRadiusDp = 22
         )
         "liquid glass" -> NovaPalette(
-            background = Color.rgb(20, 23, 32),
-            surface = Color.rgb(47, 53, 68),
-            primary = Color.rgb(178, 204, 255),
-            onBackground = Color.WHITE,
-            secondary = Color.rgb(132, 157, 210),
-            muted = Color.rgb(198, 207, 226),
-            card = Color.rgb(47, 53, 68),
-            cornerRadiusDp = 24
+            background = Color.rgb(20, 23, 32), surface = Color.rgb(47, 53, 68),
+            primary = Color.rgb(178, 204, 255), onBackground = Color.WHITE,
+            secondary = Color.rgb(132, 157, 210), muted = Color.rgb(198, 207, 226),
+            card = Color.rgb(47, 53, 68), cornerRadiusDp = 24
         )
         "windows 7" -> NovaPalette(
-            background = Color.rgb(25, 61, 83),
-            surface = Color.rgb(43, 83, 105),
-            primary = Color.rgb(126, 211, 245),
-            onBackground = Color.WHITE
+            background = Color.rgb(25, 61, 83), surface = Color.rgb(43, 83, 105),
+            primary = Color.rgb(126, 211, 245), onBackground = Color.WHITE,
+            secondary = Color.rgb(111, 177, 211), muted = Color.rgb(215, 230, 239),
+            card = Color.rgb(43, 83, 105), cornerRadiusDp = 16
         )
-        "fluent design" -> NovaPalette(
-            background = Color.rgb(31, 31, 31),
-            surface = Color.rgb(45, 45, 45),
-            primary = Color.rgb(96, 205, 255),
-            onBackground = Color.WHITE
+        "fluent design", "modern desktop" -> NovaPalette(
+            background = Color.rgb(31, 31, 31), surface = Color.rgb(45, 45, 45),
+            primary = Color.rgb(96, 205, 255), onBackground = Color.WHITE,
+            secondary = Color.rgb(130, 130, 130), muted = Color.rgb(190, 190, 190),
+            card = Color.rgb(45, 45, 45), cornerRadiusDp = 12
         )
-        "original macintosh", "windows classic", "classic desktop" -> NovaPalette(
-            background = Color.rgb(32, 32, 32),
-            surface = Color.rgb(64, 64, 64),
-            primary = Color.rgb(230, 230, 230),
-            onBackground = Color.WHITE
+        "original macintosh", "windows classic", "classic desktop", "nes era" -> NovaPalette(
+            background = Color.rgb(32, 32, 32), surface = Color.rgb(64, 64, 64),
+            primary = Color.rgb(230, 230, 230), onBackground = Color.WHITE,
+            secondary = Color.rgb(170, 170, 170), muted = Color.rgb(205, 205, 205),
+            card = Color.rgb(64, 64, 64), cornerRadiusDp = 6
         )
-        "nintendo switch", "modern xbox", "playstation 5" -> NovaPalette(
-            background = Color.rgb(18, 20, 27),
-            surface = Color.rgb(35, 39, 50),
-            primary = Color.rgb(255, 75, 95),
-            onBackground = Color.WHITE
+        "minimal era" -> NovaPalette(
+            background = Color.rgb(248, 248, 248), surface = Color.rgb(255, 255, 255),
+            primary = Color.rgb(35, 35, 35), onBackground = Color.rgb(25, 25, 25),
+            secondary = Color.rgb(90, 90, 90), muted = Color.rgb(110, 110, 110),
+            card = Color.rgb(255, 255, 255), cornerRadiusDp = 10
+        )
+        "xbox 360" -> NovaPalette(
+            background = Color.rgb(20, 34, 24), surface = Color.rgb(37, 57, 41),
+            primary = Color.rgb(141, 214, 94), onBackground = Color.WHITE,
+            secondary = Color.rgb(102, 171, 75), muted = Color.rgb(198, 218, 193),
+            card = Color.rgb(37, 57, 41), cornerRadiusDp = 14
+        )
+        "original xbox", "modern xbox" -> NovaPalette(
+            background = Color.rgb(12, 25, 15), surface = Color.rgb(26, 48, 31),
+            primary = Color.rgb(104, 220, 95), onBackground = Color.WHITE,
+            secondary = Color.rgb(72, 165, 78), muted = Color.rgb(188, 216, 188),
+            card = Color.rgb(26, 48, 31), cornerRadiusDp = 12
+        )
+        "playstation 1", "playstation 2" -> NovaPalette(
+            background = Color.rgb(29, 35, 52), surface = Color.rgb(48, 58, 82),
+            primary = Color.rgb(164, 184, 232), onBackground = Color.WHITE,
+            secondary = Color.rgb(111, 135, 191), muted = Color.rgb(202, 210, 229),
+            card = Color.rgb(48, 58, 82), cornerRadiusDp = 8
+        )
+        "nintendo switch", "playstation 5" -> NovaPalette(
+            background = Color.rgb(18, 20, 27), surface = Color.rgb(35, 39, 50),
+            primary = Color.rgb(255, 75, 95), onBackground = Color.WHITE,
+            secondary = Color.rgb(100, 154, 235), muted = Color.rgb(201, 205, 216),
+            card = Color.rgb(35, 39, 50), cornerRadiusDp = 18
+        )
+        "wii era" -> NovaPalette(
+            background = Color.rgb(224, 237, 245), surface = Color.rgb(255, 255, 255),
+            primary = Color.rgb(0, 151, 204), onBackground = Color.rgb(38, 49, 58),
+            secondary = Color.rgb(108, 190, 218), muted = Color.rgb(91, 111, 123),
+            card = Color.rgb(255, 255, 255), cornerRadiusDp = 20
         )
         else -> NovaPalette()
     }
