@@ -288,7 +288,7 @@ private fun HomeScreen(
             Text("${apps.size}", color = Color.LightGray)
         }
         LazyVerticalGrid(
-            columns = GridCells.Fixed(visuals.columns),
+            columns = GridCells.Fixed(if (visuals.layout == "list") 1 else visuals.columns),
             modifier = Modifier.fillMaxSize().padding(top = 12.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
