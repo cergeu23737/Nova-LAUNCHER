@@ -11,6 +11,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,10 +20,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.Button
@@ -35,15 +40,18 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nova.octavia.NovaOctaviaPower
 import com.nova.octavia.NovaTheme
 import com.nova.octavia.ThemeParseResult
@@ -192,53 +200,143 @@ private fun CategoryPicker(
     onImport: () -> Unit,
     onSelect: (String) -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp)) {
+    var focused by remember { mutableStateOf("Apple") }
+    val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val categories = remember(customTheme) {
+        if (customTheme == null) designCategories
+        else designCategories + DesignCategory("Custom", listOf(customTheme.name))
+    }
+    LaunchedEffect(focused) {
+        val index = categories.indexOfFirst { it.title == focused }.coerceAtLeast(0)
+        scrollState.animateScrollToItem(index)
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("NOVA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                Text("Choose your theme", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Выберите стиль", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             }
             OutlinedButton(onClick = onImport, shape = RoundedCornerShape(16.dp)) {
                 Text("+", style = MaterialTheme.typography.headlineSmall)
-                Text(" Add", modifier = Modifier.padding(start = 4.dp))
+                Text(" Добавить", modifier = Modifier.padding(start = 4.dp))
             }
         }
-        Text("Choose a collection, then select its visual style.",
-            Modifier.padding(top = 8.dp, bottom = 16.dp), color = Color.LightGray)
+        Text(
+            "Выберите папку с коллекцией оформления",
+            Modifier.padding(top = 8.dp, bottom = 22.dp),
+            color = Color.LightGray
+        )
         if (message != null) {
             Text(message, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 10.dp))
         }
-        if (customTheme != null) {
-            Card(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable { onSelect("Custom") },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(18.dp)
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("★  ${customTheme.name}", fontWeight = FontWeight.SemiBold)
-                    Text("Imported theme", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 145.dp),
-            contentPadding = PaddingValues(bottom = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        LazyRow(
+            state = scrollState,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 12.dp)
         ) {
-            items(designCategories, key = { it.title }) { category ->
+            lazyItems(categories, key = { it.title }) { category ->
+                val selected = focused == category.title
+                val accent = when (category.title) {
+                    "Apple" -> Color.White
+                    "Microsoft" -> Color(0xFF38A6F5)
+                    "Xbox" -> Color(0xFF20C65A)
+                    "PlayStation" -> Color(0xFF9EA4B2)
+                    "Nintendo" -> Color(0xFFE64040)
+                    "Custom" -> MaterialTheme.colorScheme.primary
+                    else -> Color(0xFFB8C7FF)
+                }
                 Card(
-                    Modifier.fillMaxWidth().clickable { onSelect(category.title) },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(18.dp)
+                    Modifier
+                        .size(width = if (selected) 250.dp else 116.dp, height = if (selected) 250.dp else 116.dp)
+                        .clickable { focused = category.title },
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) Color(0xFF101116) else Color(0xFF17191F)
+                    ),
+                    border = androidx.compose.foundation.BorderStroke(
+                        if (selected) 2.dp else 1.dp,
+                        if (selected) accent else Color(0xFF555963)
+                    ),
+                    shape = RoundedCornerShape(if (selected) 48.dp else 30.dp)
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(category.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("${category.styles.size} styles", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                    Column(
+                        Modifier.fillMaxSize().padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        CategoryMark(category.title, accent, selected)
+                        Text(
+                            category.title,
+                            color = if (selected) Color.White else Color.LightGray,
+                            style = if (selected) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = if (selected) 18.dp else 8.dp)
+                        )
+                        if (selected) {
+                            Text(
+                                if (category.title == "Custom") "Пользовательская тема" else "${category.styles.size} тем оформления",
+                                color = Color.LightGray,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 5.dp)
+                            )
+                        }
                     }
                 }
             }
         }
+        Button(
+            onClick = { onSelect(focused) },
+            modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Text(if (focused == "Custom") "Открыть тему" else "Продолжить")
+        }
+        Text(
+            "Проведите в сторону, чтобы посмотреть остальные папки",
+            color = Color.Gray,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        )
+    }
+}
+
+@Composable
+private fun CategoryMark(category: String, accent: Color, selected: Boolean) {
+    val markSize = if (selected) 92.dp else 48.dp
+    when (category) {
+        "Microsoft" -> {
+            Column(Modifier.size(markSize), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    listOf(Color(0xFFF35325), Color(0xFF81BC06)).forEach {
+                        Box(Modifier.weight(1f).fillMaxSize().background(it))
+                    }
+                }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    listOf(Color(0xFF05A6F0), Color(0xFFFFBA08)).forEach {
+                        Box(Modifier.weight(1f).fillMaxSize().background(it))
+                    }
+                }
+            }
+        }
+        "Xbox" -> Box(
+            Modifier.size(markSize).background(Color(0xFF073D1C), RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("X", color = Color(0xFF19D653), fontSize = if (selected) MaterialTheme.typography.displayLarge.fontSize else MaterialTheme.typography.headlineLarge.fontSize, fontWeight = FontWeight.Black)
+        }
+        "PlayStation" -> Text("PS", color = accent, fontSize = if (selected) MaterialTheme.typography.displayMedium.fontSize else MaterialTheme.typography.headlineMedium.fontSize, fontWeight = FontWeight.Black)
+        "Nintendo" -> Text("N", color = accent, fontSize = if (selected) MaterialTheme.typography.displayLarge.fontSize else MaterialTheme.typography.headlineLarge.fontSize, fontWeight = FontWeight.Black)
+        "Apple" -> Text("●", color = Color.White, fontSize = if (selected) 88.dp.value.sp else 48.dp.value.sp, fontWeight = FontWeight.Black)
+        "Custom" -> Text("★", color = accent, fontSize = if (selected) MaterialTheme.typography.displayLarge.fontSize else MaterialTheme.typography.headlineLarge.fontSize)
+        else -> Text("▣", color = accent, fontSize = if (selected) MaterialTheme.typography.displayLarge.fontSize else MaterialTheme.typography.headlineLarge.fontSize)
     }
 }
 
