@@ -346,21 +346,12 @@ private fun CategoryMark(category: String, accent: Color, selected: Boolean) {
             modifier = Modifier.size(markSize),
             contentScale = ContentScale.Fit
         )
-        "Microsoft" -> {
-            val pane = if (selected) 44.dp else 22.dp
-            Column(Modifier.size(pane), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    listOf(Color(0xFFF35325), Color(0xFF81BC06)).forEach {
-                        Box(Modifier.weight(1f).fillMaxSize().background(it))
-                    }
-                }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    listOf(Color(0xFF05A6F0), Color(0xFFFFBA08)).forEach {
-                        Box(Modifier.weight(1f).fillMaxSize().background(it))
-                    }
-                }
-            }
-        }
+        "Microsoft" -> Image(
+            painter = painterResource(R.drawable.ic_brand_microsoft),
+            contentDescription = "Microsoft",
+            modifier = Modifier.size(markSize),
+            contentScale = ContentScale.Fit
+        )
         "Xbox" -> Image(
             painter = painterResource(R.drawable.ic_brand_xbox),
             contentDescription = "Xbox",
@@ -374,11 +365,12 @@ private fun CategoryMark(category: String, accent: Color, selected: Boolean) {
             contentScale = ContentScale.Fit
         )
         "Nintendo" -> Box(
-            Modifier.size(width = markSize * 1.18f, height = markSize * .78f)
-                .background(Color(0xFFE60012), RoundedCornerShape(28)),
+            Modifier.size(width = markSize * 1.5f, height = markSize * .72f)
+                .border(2.dp, Color(0xFFE60012), RoundedCornerShape(50))
+                .background(Color(0xFFE60012), RoundedCornerShape(50)),
             contentAlignment = Alignment.Center
         ) {
-            Text("N", color = Color.White, fontSize = if (selected) 58.sp else 30.sp, fontWeight = FontWeight.Black)
+            Text("NINTENDO", color = Color.White, fontSize = if (selected) 17.sp else 9.sp, fontWeight = FontWeight.Black, letterSpacing = if (selected) 1.sp else 0.sp)
         }
         "Custom" -> Text("★", color = accent, fontSize = if (selected) 76.sp else 40.sp)
         else -> Text("▣", color = accent, fontSize = if (selected) 76.sp else 40.sp)
