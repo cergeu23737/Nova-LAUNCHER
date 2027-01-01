@@ -50,6 +50,11 @@ class MainActivity : ComponentActivity() {
             var muted by remember { mutableStateOf("#BEC2CD") }
             var onBackground by remember { mutableStateOf("#FFFFFF") }
             var cornerRadius by remember { mutableStateOf("18") }
+            var layout by remember { mutableStateOf("grid") }
+            var backgroundStyle by remember { mutableStateOf("solid") }
+            var tileStyle by remember { mutableStateOf("flat") }
+            var columns by remember { mutableStateOf("3") }
+            var showClock by remember { mutableStateOf(true) }
             var status by remember { mutableStateOf("Edit the details, then export your .theme-nova file.") }
 
             val openTheme = rememberLauncherForActivityResult(
@@ -76,6 +81,11 @@ class MainActivity : ComponentActivity() {
                                 muted = colors.optString("muted", "#BEC2CD")
                                 onBackground = colors.optString("onBackground", "#FFFFFF")
                                 cornerRadius = parsed.theme.palette.cornerRadiusDp.toString()
+                                layout = parsed.theme.visuals.layout
+                                backgroundStyle = parsed.theme.visuals.backgroundStyle
+                                tileStyle = parsed.theme.visuals.tileStyle
+                                columns = parsed.theme.visuals.columns.toString()
+                                showClock = parsed.theme.visuals.showClock
                                 status = "Theme opened. You can edit and export it."
                             }
                             is ThemeParseResult.Error -> status = parsed.message
@@ -99,7 +109,11 @@ class MainActivity : ComponentActivity() {
                                 .put("backgroundStyle", "solid")
                                 .put("tileStyle", "flat")
                                 .put("columns", 3)
-                                .put("showClock", true))
+                                .put("showClock", showClock)
+                                .put("layout", layout)
+                                .put("backgroundStyle", backgroundStyle)
+                                .put("tileStyle", tileStyle)
+                                .put("columns", columns.toIntOrNull()?.coerceIn(2, 5) ?: 3))
                             .put("name", name.trim())
                             .put("category", "Custom")
                             .put("style", name.trim())
@@ -141,6 +155,15 @@ class MainActivity : ComponentActivity() {
                         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Description") })
                         Text("Live preview", style = MaterialTheme.typography.titleMedium)
                         NovaThemePreview(background, surface, primary, secondary, muted, onBackground, cornerRadius.toIntOrNull()?.coerceIn(4, 32) ?: 18)
+                        Text("Visual layout", style = MaterialTheme.typography.titleMedium)
+                        Text("Layout: grid / dashboard / list")
+                        OutlinedTextField(layout, { layout = it.lowercase().filter(Char::isLetter).take(12) }, Modifier.fillMaxWidth(), label = { Text("Layout") }, singleLine = true)
+                        Text("Background: solid / gradient · Tiles: flat / glass / outlined", style = MaterialTheme.typography.bodySmall)
+                        OutlinedTextField(backgroundStyle, { backgroundStyle = it.lowercase().filter(Char::isLetter).take(12) }, Modifier.fillMaxWidth(), label = { Text("Background style") }, singleLine = true)
+                        OutlinedTextField(tileStyle, { tileStyle = it.lowercase().filter(Char::isLetter).take(12) }, Modifier.fillMaxWidth(), label = { Text("Tile style") }, singleLine = true)
+                        OutlinedTextField(columns, { columns = it.filter(Char::isDigit).take(1) }, Modifier.fillMaxWidth(), label = { Text("Columns · 2–5") }, singleLine = true)
+                        androidx.compose.material3.Switch(checked = showClock, onCheckedChange = { showClock = it })
+                        Text("Show clock")
                         Text("Color palette", style = MaterialTheme.typography.titleMedium)
                         ColorField("Background", background) { background = it }
                         ColorField("Surface", surface) { surface = it }
@@ -166,7 +189,7 @@ class MainActivity : ComponentActivity() {
                             onClick = { saveFile.launch(name.trim().ifBlank { "My-Nova-Theme" } + ".theme-nova") },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = name.isNotBlank() && listOf(background, surface, primary, secondary, muted, onBackground)
-                                .all { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) } && (cornerRadius.toIntOrNull() ?: 0) in 4..32
+                                .all { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) } && (cornerRadius.toIntOrNull() ?: 0) in 4..32 && layout in setOf("grid", "dashboard", "list") && backgroundStyle in setOf("solid", "gradient") && tileStyle in setOf("flat", "glass", "outlined") && (columns.toIntOrNull() ?: 0) in 2..5
                         ) { Text("Export .theme-nova") }
                         Text(status, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
                     }
