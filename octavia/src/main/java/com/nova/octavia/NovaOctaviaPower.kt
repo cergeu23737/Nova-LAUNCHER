@@ -35,6 +35,46 @@ object NovaOctaviaPower {
     const val FORMAT_VERSION = 1
     const val MAX_THEME_BYTES = 512 * 1024
 
+    fun preset(style: String): NovaPalette = when (style.lowercase()) {
+        "frutiger aero" -> NovaPalette(
+            background = Color.rgb(18, 75, 103),
+            surface = Color.rgb(31, 125, 151),
+            primary = Color.rgb(130, 235, 238),
+            onBackground = Color.WHITE
+        )
+        "liquid glass" -> NovaPalette(
+            background = Color.rgb(20, 23, 32),
+            surface = Color.rgb(47, 53, 68),
+            primary = Color.rgb(178, 204, 255),
+            onBackground = Color.WHITE
+        )
+        "windows 7" -> NovaPalette(
+            background = Color.rgb(25, 61, 83),
+            surface = Color.rgb(43, 83, 105),
+            primary = Color.rgb(126, 211, 245),
+            onBackground = Color.WHITE
+        )
+        "fluent design" -> NovaPalette(
+            background = Color.rgb(31, 31, 31),
+            surface = Color.rgb(45, 45, 45),
+            primary = Color.rgb(96, 205, 255),
+            onBackground = Color.WHITE
+        )
+        "original macintosh", "windows classic", "classic desktop" -> NovaPalette(
+            background = Color.rgb(32, 32, 32),
+            surface = Color.rgb(64, 64, 64),
+            primary = Color.rgb(230, 230, 230),
+            onBackground = Color.WHITE
+        )
+        "nintendo switch", "modern xbox", "playstation 5" -> NovaPalette(
+            background = Color.rgb(18, 20, 27),
+            surface = Color.rgb(35, 39, 50),
+            primary = Color.rgb(255, 75, 95),
+            onBackground = Color.WHITE
+        )
+        else -> NovaPalette()
+    }
+
     fun parse(raw: String): ThemeParseResult {
         if (raw.toByteArray(Charsets.UTF_8).size > MAX_THEME_BYTES) {
             return ThemeParseResult.Error("Theme file is larger than 512 KB.")
