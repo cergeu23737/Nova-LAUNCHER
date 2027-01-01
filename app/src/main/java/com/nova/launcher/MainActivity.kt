@@ -2,6 +2,8 @@ package com.nova.launcher
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
+import android.widget.ImageView
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -55,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,7 +70,7 @@ import com.nova.octavia.NovaOctaviaPower
 import com.nova.octavia.NovaTheme
 import com.nova.octavia.ThemeParseResult
 
-private data class AppEntry(val title: String, val packageName: String)
+private data class AppEntry(val title: String, val packageName: String, val icon: Drawable)
 private data class DesignCategory(val title: String, val styles: List<String>)
 
 private val designCategories = listOf(
@@ -197,7 +200,7 @@ class MainActivity : ComponentActivity() {
         return packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
             .mapNotNull { info ->
                 val label = info.loadLabel(packageManager)?.toString() ?: return@mapNotNull null
-                AppEntry(label, info.activityInfo.packageName)
+                AppEntry(label, info.activityInfo.packageName, info.loadIcon(packageManager))
             }
             .distinctBy { it.packageName }
             .sortedBy { it.title.lowercase() }
@@ -450,10 +453,16 @@ private fun HomeScreen(
                     Column(Modifier.fillMaxWidth().then(if (visuals.layout == "list") Modifier.padding(horizontal = 8.dp, vertical = 2.dp) else Modifier.padding(12.dp)).then(if (visuals.layout == "dashboard" && app == apps.firstOrNull()) Modifier.padding(vertical = 12.dp) else Modifier),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
-                        Text(app.title.take(1).uppercase(), style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.primary)
-                        Text(app.title, style = MaterialTheme.typography.bodySmall,
-                            maxLines = 2, modifier = Modifier.padding(top = 6.dp))
+                        AndroidView(
+                            factory = { context -> ImageView(context).apply {
+                                scaleType = ImageView.ScaleType.FIT_CENTER
+                                setImageDrawable(app.icon)
+                            } },
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(app.title, style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+                            maxLines = 2, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
             }
