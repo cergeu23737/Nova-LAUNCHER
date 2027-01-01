@@ -39,11 +39,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.json.JSONObject
+import com.nova.octavia.NovaOctaviaPower
+import com.nova.octavia.NovaTheme
+import com.nova.octavia.ThemeParseResult
 
 private data class AppEntry(val title: String, val packageName: String)
 private data class DesignCategory(val title: String, val styles: List<String>)
-private data class ImportedTheme(val name: String, val category: String, val style: String, val raw: String)
 
 private val designCategories = listOf(
     DesignCategory("Apple", listOf("Original Macintosh", "Frutiger Aero", "Minimal Era", "Liquid Glass")),
@@ -70,23 +71,26 @@ class MainActivity : ComponentActivity() {
             val themePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                 if (uri != null) {
                     val result = readTheme(uri)
-                    if (result is ThemeReadResult.Valid) {
-                        importedTheme = result.theme
-                        prefs.edit().putString("custom_theme", result.theme.raw).apply()
-                        selectedCategory = "Custom"
-                        selectedStyle = result.theme.name
-                        prefs.edit().putString("category", "Custom").putString("style", result.theme.name).apply()
-                        importMessage = "Theme “${result.theme.name}” imported."
-                    } else if (result is ThemeReadResult.Invalid) {
-                        importMessage = result.reason
+                    when (result) {
+                        is ThemeParseResult.Success -> {
+                            importedTheme = result.theme
+                            prefs.edit().putString("custom_theme", result.theme.rawJson).apply()
+                            selectedCategory = "Custom"
+                            selectedStyle = result.theme.name
+                            prefs.edit().putString("category", "Custom").putString("style", result.theme.name).apply()
+                            importMessage = "Theme “${result.theme.name}” imported."
+                        }
+                        is ThemeParseResult.Error -> importMessage = result.message
                     }
                 }
             }
 
+            val palette = importedTheme?.palette
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFFB8C7FF),
-                background = Color(0xFF101116),
-                surface = Color(0xFF1A1C23)
+                primary = Color(palette?.primary ?: android.graphics.Color.rgb(184, 199, 255)),
+                background = Color(palette?.background ?: android.graphics.Color.rgb(16, 17, 22)),
+                surface = Color(palette?.surface ?: android.graphics.Color.rgb(26, 28, 35)),
+                onBackground = Color(palette?.onBackground ?: android.graphics.Color.WHITE)
             )) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
@@ -128,31 +132,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun readTheme(uri: Uri): ThemeReadResult {
+    private fun readTheme(uri: Uri): ThemeParseResult {
         return try {
-            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: return ThemeReadResult.Invalid("Could not read this file.")
-            if (bytes.size > 512 * 1024) return ThemeReadResult.Invalid("Theme file is too large (maximum 512 KB).")
-            val raw = bytes.toString(Charsets.UTF_8)
-            val json = JSONObject(raw)
-            if (json.optString("format") != "nova-theme" || json.optInt("version") != 1) {
-                return ThemeReadResult.Invalid("Unsupported theme format. Expected Nova theme version 1.")
-            }
-            val name = json.optString("name").trim()
-            val category = json.optString("category", "Custom").trim().ifEmpty { "Custom" }
-            val style = json.optString("style", name).trim().ifEmpty { name }
-            if (name.isEmpty()) return ThemeReadResult.Invalid("Theme name is missing.")
-            ThemeReadResult.Valid(ImportedTheme(name, category, style, raw))
+            val raw = contentResolver.openInputStream(uri)?.use { stream ->
+                val bytes = stream.readBytes()
+                if (bytes.size > NovaOctaviaPower.MAX_THEME_BYTES) {
+                    return ThemeParseResult.Error("Theme file is larger than 512 KB.")
+                }
+                bytes.toString(Charsets.UTF_8)
+            } ?: return ThemeParseResult.Error("Could not read this file.")
+            NovaOctaviaPower.parse(raw)
         } catch (_: Exception) {
-            ThemeReadResult.Invalid("This file is not a valid Nova theme JSON.")
+            ThemeParseResult.Error("Could not open this theme file.")
         }
     }
 
-    private fun parseTheme(raw: String): ImportedTheme? = try {
-        val json = JSONObject(raw)
-        ImportedTheme(json.getString("name"), json.optString("category", "Custom"),
-            json.optString("style", json.getString("name")), raw)
-    } catch (_: Exception) { null }
+    private fun parseTheme(raw: String): NovaTheme? =
+        (NovaOctaviaPower.parse(raw) as? ThemeParseResult.Success)?.theme
 
     private fun loadApps(): List<AppEntry> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -170,14 +166,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private sealed class ThemeReadResult {
-    data class Valid(val theme: ImportedTheme) : ThemeReadResult()
-    data class Invalid(val reason: String) : ThemeReadResult()
-}
-
 @Composable
 private fun CategoryPicker(
-    customTheme: ImportedTheme?,
+    customTheme: NovaTheme?,
     message: String?,
     onImport: () -> Unit,
     onSelect: (String) -> Unit
