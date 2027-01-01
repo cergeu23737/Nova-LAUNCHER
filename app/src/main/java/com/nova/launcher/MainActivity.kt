@@ -12,6 +12,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +58,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.nova.octavia.NovaOctaviaPower
 import com.nova.octavia.NovaTheme
 import com.nova.octavia.ThemeParseResult
@@ -211,6 +215,7 @@ private fun CategoryPicker(
     onSelect: (String) -> Unit
 ) {
     var focused by remember { mutableStateOf("Apple") }
+    val scope = rememberCoroutineScope()
     val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
     val categories = remember(customTheme) {
         if (customTheme == null) designCategories
@@ -271,7 +276,10 @@ private fun CategoryPicker(
                     Modifier
                         .size(width = cardWidth, height = cardHeight)
                         .animateContentSize(tween(320))
-                        .clickable { focused = category.title; onSelect(category.title) },
+                        .clickable {
+                            focused = category.title
+                            scope.launch { delay(180); onSelect(category.title) }
+                        },
                     colors = CardDefaults.cardColors(
                         containerColor = if (selected) Color(0xFF101116) else Color(0xFF17191F)
                     ),
@@ -343,17 +351,46 @@ private fun CategoryMark(category: String, accent: Color, selected: Boolean) {
                 }
             }
         }
-        "Xbox" -> Box(
-            Modifier.size(markSize).background(Color(0xFF073D1C), RoundedCornerShape(50)),
+        "Apple" -> Canvas(Modifier.size(markSize)) {
+            val w = size.width
+            val h = size.height
+            val apple = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * .51f, h * .28f)
+                cubicTo(w * .36f, h * .15f, w * .13f, h * .28f, w * .12f, h * .53f)
+                cubicTo(w * .10f, h * .76f, w * .25f, h * .96f, w * .40f, h * .91f)
+                cubicTo(w * .48f, h * .88f, w * .53f, h * .88f, w * .61f, h * .91f)
+                cubicTo(w * .79f, h * .97f, w * .91f, h * .70f, w * .89f, h * .49f)
+                cubicTo(w * .75f, h * .40f, w * .63f, h * .42f, w * .51f, h * .50f)
+                cubicTo(w * .58f, h * .39f, w * .57f, h * .29f, w * .51f, h * .28f)
+                close()
+            }
+            drawPath(apple, Color.White)
+            val leaf = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * .53f, h * .23f)
+                cubicTo(w * .54f, h * .10f, w * .68f, h * .04f, w * .78f, h * .08f)
+                cubicTo(w * .77f, h * .20f, w * .66f, h * .27f, w * .53f, h * .23f)
+                close()
+            }
+            drawPath(leaf, Color.White)
+        }
+        "Xbox" -> Canvas(Modifier.size(markSize)) {
+            drawCircle(Color(0xFF107C10))
+            val pad = size.width * .22f
+            drawLine(Color.White, androidx.compose.ui.geometry.Offset(pad, pad), androidx.compose.ui.geometry.Offset(size.width - pad, size.height - pad), strokeWidth = size.width * .13f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(Color.White, androidx.compose.ui.geometry.Offset(size.width - pad, pad), androidx.compose.ui.geometry.Offset(pad, size.height - pad), strokeWidth = size.width * .13f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        "PlayStation" -> Box(Modifier.size(markSize), contentAlignment = Alignment.Center) {
+            Text("PS", color = accent, fontSize = if (selected) 64.sp else 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-5).sp)
+        }
+        "Nintendo" -> Box(
+            Modifier.size(width = markSize * 1.18f, height = markSize * .78f)
+                .background(Color(0xFFE60012), RoundedCornerShape(28)),
             contentAlignment = Alignment.Center
         ) {
-            Text("X", color = Color(0xFF19D653), fontSize = if (selected) MaterialTheme.typography.displayLarge.fontSize else MaterialTheme.typography.headlineLarge.fontSize, fontWeight = FontWeight.Black)
+            Text("N", color = Color.White, fontSize = if (selected) 58.sp else 30.sp, fontWeight = FontWeight.Black)
         }
-        "PlayStation" -> Text("PS", color = accent, fontSize = if (selected) MaterialTheme.typography.displayMedium.fontSize else MaterialTheme.typography.headlineMedium.fontSize, fontWeight = FontWeight.Black)
-        "Nintendo" -> Text("N", color = accent, fontSize = if (selected) MaterialTheme.typography.displayLarge.fontSize else MaterialTheme.typography.headlineLarge.fontSize, fontWeight = FontWeight.Black)
-        "Apple" -> Text("●", color = Color.White, fontSize = if (selected) 88.dp.value.sp else 48.dp.value.sp, fontWeight = FontWeight.Black)
-        "Custom" -> Text("★", color = accent, fontSize = if (selected) MaterialTheme.typography.displayLarge.fontSize else MaterialTheme.typography.headlineLarge.fontSize)
-        else -> Text("▣", color = accent, fontSize = if (selected) MaterialTheme.typography.displayLarge.fontSize else MaterialTheme.typography.headlineLarge.fontSize)
+        "Custom" -> Text("★", color = accent, fontSize = if (selected) 76.sp else 40.sp)
+        else -> Text("▣", color = accent, fontSize = if (selected) 76.sp else 40.sp)
     }
 }
 
