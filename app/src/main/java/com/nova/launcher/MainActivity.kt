@@ -370,7 +370,7 @@ private fun CategoryMark(category: String, accent: Color, selected: Boolean) {
                 .background(Color(0xFFE60012), RoundedCornerShape(50)),
             contentAlignment = Alignment.Center
         ) {
-            Text("NINTENDO", color = Color.White, fontSize = if (selected) 17.sp else 9.sp, fontWeight = FontWeight.Black, letterSpacing = if (selected) 1.sp else 0.sp)
+            Text("NINTENDO", color = Color.White, fontSize = if (selected) 17.sp else 9.sp, fontWeight = FontWeight.Black, letterSpacing = if (selected) 1.sp else 0.sp, textAlign = TextAlign.Center)
         }
         "Custom" -> Text("★", color = accent, fontSize = if (selected) 76.sp else 40.sp)
         else -> Text("▣", color = accent, fontSize = if (selected) 76.sp else 40.sp)
