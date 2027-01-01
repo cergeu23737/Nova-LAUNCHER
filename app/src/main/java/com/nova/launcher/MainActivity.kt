@@ -8,6 +8,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,12 +64,11 @@ private data class AppEntry(val title: String, val packageName: String)
 private data class DesignCategory(val title: String, val styles: List<String>)
 
 private val designCategories = listOf(
-    DesignCategory("Apple", listOf("Original Macintosh", "Frutiger Aero", "Minimal Era", "Liquid Glass")),
+    DesignCategory("Apple", listOf("Original Macintosh", "Classic Desktop", "Modern Desktop", "Frutiger Aero", "Minimal Era", "Liquid Glass")),
     DesignCategory("Microsoft", listOf("Windows Classic", "Windows 7", "Fluent Design")),
     DesignCategory("Xbox", listOf("Original Xbox", "Xbox 360", "Modern Xbox")),
     DesignCategory("PlayStation", listOf("PlayStation 1", "PlayStation 2", "PlayStation 5")),
     DesignCategory("Nintendo", listOf("NES Era", "Wii Era", "Nintendo Switch")),
-    DesignCategory("PC / Mac", listOf("Classic Desktop", "Modern Desktop"))
 )
 
 class MainActivity : ComponentActivity() {
@@ -74,6 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            var language by remember { mutableStateOf(prefs.getString("language", "ru") ?: "ru") }
             var selectedCategory by remember { mutableStateOf(prefs.getString("category", null)) }
             var selectedStyle by remember { mutableStateOf(prefs.getString("style", null)) }
             var importedTheme by remember { mutableStateOf(prefs.getString("custom_theme", null)?.let(::parseTheme)) }
@@ -121,6 +125,8 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
                         selectedCategory == null -> CategoryPicker(
+                            language = language,
+                            onLanguageChange = { language = it; prefs.edit().putString("language", it).apply() },
                             customTheme = importedTheme,
                             message = importMessage,
                             onImport = { themePicker.launch(arrayOf("*/*")) },
@@ -136,6 +142,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                         selectedStyle == null -> StylePicker(
+                            language = language,
                             category = selectedCategory!!,
                             onBack = { selectedCategory = null },
                             onSelect = { style ->
@@ -145,6 +152,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                         else -> HomeScreen(
+                            language = language,
                             style = selectedStyle!!,
                             apps = apps.filter { it.title.contains(query, ignoreCase = true) },
                             query = query,
@@ -195,6 +203,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun CategoryPicker(
+    language: String,
+    onLanguageChange: (String) -> Unit,
     customTheme: NovaTheme?,
     message: String?,
     onImport: () -> Unit,
@@ -218,15 +228,19 @@ private fun CategoryPicker(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("NOVA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                Text("Выберите стиль", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(tr(language, "Выберите стиль", "Choose a style", "Оберіть стиль"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             }
+            OutlinedButton(onClick = { onLanguageChange(when (language) { "ru" -> "en"; "en" -> "uk"; else -> "ru" }) }, shape = RoundedCornerShape(14.dp)) {
+                Text(language.uppercase(), fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.size(6.dp))
             OutlinedButton(onClick = onImport, shape = RoundedCornerShape(16.dp)) {
                 Text("+", style = MaterialTheme.typography.headlineSmall)
-                Text(" Добавить", modifier = Modifier.padding(start = 4.dp))
+                Text(" " + tr(language, "Добавить", "Add", "Додати"), modifier = Modifier.padding(start = 4.dp))
             }
         }
         Text(
-            "Выберите папку с коллекцией оформления",
+            tr(language, "Выберите папку с коллекцией оформления", "Choose a design collection folder", "Оберіть папку з колекцією оформлення"),
             Modifier.padding(top = 8.dp, bottom = 22.dp),
             color = Color.LightGray
         )
@@ -242,6 +256,8 @@ private fun CategoryPicker(
         ) {
             lazyItems(categories, key = { it.title }) { category ->
                 val selected = focused == category.title
+                val cardWidth by animateDpAsState(if (selected) 250.dp else 116.dp, tween(320, easing = FastOutSlowInEasing), label = "folder-width")
+                val cardHeight by animateDpAsState(if (selected) 250.dp else 116.dp, tween(320, easing = FastOutSlowInEasing), label = "folder-height")
                 val accent = when (category.title) {
                     "Apple" -> Color.White
                     "Microsoft" -> Color(0xFF38A6F5)
@@ -253,8 +269,9 @@ private fun CategoryPicker(
                 }
                 Card(
                     Modifier
-                        .size(width = if (selected) 250.dp else 116.dp, height = if (selected) 250.dp else 116.dp)
-                        .clickable { focused = category.title },
+                        .size(width = cardWidth, height = cardHeight)
+                        .animateContentSize(tween(320))
+                        .clickable { focused = category.title; onSelect(category.title) },
                     colors = CardDefaults.cardColors(
                         containerColor = if (selected) Color(0xFF101116) else Color(0xFF17191F)
                     ),
@@ -296,10 +313,10 @@ private fun CategoryPicker(
             modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
             shape = RoundedCornerShape(18.dp)
         ) {
-            Text(if (focused == "Custom") "Открыть тему" else "Продолжить")
+            Text(tr(language, if (focused == "Custom") "Открыть тему" else "Открыть коллекцию", if (focused == "Custom") "Open theme" else "Open collection", if (focused == "Custom") "Відкрити тему" else "Відкрити колекцію"))
         }
         Text(
-            "Проведите в сторону, чтобы посмотреть остальные папки",
+            tr(language, "Нажмите на папку, чтобы открыть коллекцию", "Tap a folder to open its collection", "Натисніть на папку, щоб відкрити колекцію"),
             color = Color.Gray,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
@@ -341,11 +358,11 @@ private fun CategoryMark(category: String, accent: Color, selected: Boolean) {
 }
 
 @Composable
-private fun StylePicker(category: String, onBack: () -> Unit, onSelect: (String) -> Unit) {
+private fun StylePicker(language: String, category: String, onBack: () -> Unit, onSelect: (String) -> Unit) {
     val styles = designCategories.firstOrNull { it.title == category }?.styles.orEmpty()
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text("NOVA / $category", color = MaterialTheme.colorScheme.primary)
-        Text("Choose a style", style = MaterialTheme.typography.headlineMedium,
+        Text(tr(language, "Выберите оформление", "Choose a style", "Оберіть оформлення"), style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 12.dp))
         styles.forEach { style ->
             Card(
@@ -354,12 +371,13 @@ private fun StylePicker(category: String, onBack: () -> Unit, onSelect: (String)
                 shape = RoundedCornerShape(18.dp)
             ) { Text(style, Modifier.padding(18.dp), style = MaterialTheme.typography.titleMedium) }
         }
-        Button(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) { Text("Back") }
+        Button(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) { Text(tr(language, "Назад", "Back", "Назад")) }
     }
 }
 
 @Composable
 private fun HomeScreen(
+    language: String,
     style: String,
     apps: List<AppEntry>,
     query: String,
@@ -377,19 +395,19 @@ private fun HomeScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("NOVA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                if (visuals.showClock) Text("9:41  ·  Good day", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                else Text("Good day", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                if (visuals.showClock) Text(tr(language, "9:41  ·  Добрый день", "9:41  ·  Good day", "9:41  ·  Добрий день"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                else Text(tr(language, "Добрый день", "Good day", "Добрий день"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(style, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
             }
-            Button(onClick = onChangeStyle) { Text("Style") }
+            Button(onClick = onChangeStyle) { Text(tr(language, "Темы", "Themes", "Теми")) }
         }
         OutlinedTextField(
             value = query, onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
-            singleLine = true, label = { Text("Search apps") }, shape = RoundedCornerShape(16.dp)
+            singleLine = true, label = { Text(tr(language, "Поиск приложений", "Search apps", "Пошук програм")) }, shape = RoundedCornerShape(16.dp)
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Applications", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr(language, "Приложения", "Applications", "Програми"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             Text("${apps.size}", color = Color.LightGray)
         }
@@ -422,3 +440,7 @@ private fun HomeScreen(
         }
     }
 }
+
+
+private fun tr(language: String, ru: String, en: String, uk: String): String =
+    when (language) { "en" -> en; "uk" -> uk; else -> ru }
