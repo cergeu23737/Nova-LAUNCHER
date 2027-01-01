@@ -2,9 +2,12 @@ package com.nova.launcher
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,9 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.json.JSONObject
 
 private data class AppEntry(val title: String, val packageName: String)
 private data class DesignCategory(val title: String, val styles: List<String>)
+private data class ImportedTheme(val name: String, val category: String, val style: String, val raw: String)
 
 private val designCategories = listOf(
     DesignCategory("Apple", listOf("Original Macintosh", "Frutiger Aero", "Minimal Era", "Liquid Glass")),
@@ -56,8 +62,26 @@ class MainActivity : ComponentActivity() {
         setContent {
             var selectedCategory by remember { mutableStateOf(prefs.getString("category", null)) }
             var selectedStyle by remember { mutableStateOf(prefs.getString("style", null)) }
+            var importedTheme by remember { mutableStateOf(prefs.getString("custom_theme", null)?.let(::parseTheme)) }
+            var importMessage by remember { mutableStateOf<String?>(null) }
             var apps by remember { mutableStateOf(loadApps()) }
             var query by remember { mutableStateOf("") }
+
+            val themePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+                if (uri != null) {
+                    val result = readTheme(uri)
+                    if (result is ThemeReadResult.Valid) {
+                        importedTheme = result.theme
+                        prefs.edit().putString("custom_theme", result.theme.raw).apply()
+                        selectedCategory = "Custom"
+                        selectedStyle = result.theme.name
+                        prefs.edit().putString("category", "Custom").putString("style", result.theme.name).apply()
+                        importMessage = "Theme “${result.theme.name}” imported."
+                    } else if (result is ThemeReadResult.Invalid) {
+                        importMessage = result.reason
+                    }
+                }
+            }
 
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Color(0xFFB8C7FF),
@@ -66,7 +90,12 @@ class MainActivity : ComponentActivity() {
             )) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
-                        selectedCategory == null -> CategoryPicker { selectedCategory = it }
+                        selectedCategory == null -> CategoryPicker(
+                            customTheme = importedTheme,
+                            message = importMessage,
+                            onImport = { themePicker.launch(arrayOf("*/*")) },
+                            onSelect = { selectedCategory = it }
+                        )
                         selectedStyle == null -> StylePicker(
                             category = selectedCategory!!,
                             onBack = { selectedCategory = null },
@@ -90,6 +119,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun readTheme(uri: Uri): ThemeReadResult = try {
+        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: return ThemeReadResult.Invalid("Could not read this file.")
+        if (bytes.size > 512 * 1024) return ThemeReadResult.Invalid("Theme file is too large (maximum 512 KB).")
+        val raw = bytes.toString(Charsets.UTF_8)
+        val json = JSONObject(raw)
+        if (json.optString("format") != "nova-theme" || json.optInt("version") != 1) {
+            return ThemeReadResult.Invalid("Unsupported theme format. Expected Nova theme version 1.")
+        }
+        val name = json.optString("name").trim()
+        val category = json.optString("category", "Custom").trim().ifEmpty { "Custom" }
+        val style = json.optString("style", name).trim().ifEmpty { name }
+        if (name.isEmpty()) return ThemeReadResult.Invalid("Theme name is missing.")
+        ThemeReadResult.Valid(ImportedTheme(name, category, style, raw))
+    } catch (_: Exception) {
+        ThemeReadResult.Invalid("This file is not a valid Nova theme JSON.")
+    }
+
+    private fun parseTheme(raw: String): ImportedTheme? = try {
+        val json = JSONObject(raw)
+        ImportedTheme(json.getString("name"), json.optString("category", "Custom"),
+            json.optString("style", json.getString("name")), raw)
+    } catch (_: Exception) { null }
+
     private fun loadApps(): List<AppEntry> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
@@ -106,19 +159,64 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private sealed class ThemeReadResult {
+    data class Valid(val theme: ImportedTheme) : ThemeReadResult()
+    data class Invalid(val reason: String) : ThemeReadResult()
+}
+
 @Composable
-private fun CategoryPicker(onSelect: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-        Text("NOVA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-        Text("Choose your world", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Select a collection. You will choose its visual style next.",
-            Modifier.padding(top = 8.dp, bottom = 24.dp), color = Color.LightGray)
-        designCategories.forEach { category ->
+private fun CategoryPicker(
+    customTheme: ImportedTheme?,
+    message: String?,
+    onImport: () -> Unit,
+    onSelect: (String) -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("NOVA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                Text("Choose your theme", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(onClick = onImport, shape = RoundedCornerShape(16.dp)) {
+                Text("+", style = MaterialTheme.typography.headlineSmall)
+                Text(" Add", modifier = Modifier.padding(start = 4.dp))
+            }
+        }
+        Text("Choose a collection, then select its visual style.",
+            Modifier.padding(top = 8.dp, bottom = 16.dp), color = Color.LightGray)
+        if (message != null) {
+            Text(message, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 10.dp))
+        }
+        if (customTheme != null) {
             Card(
-                Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { onSelect(category.title) },
+                Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable { onSelect("Custom") },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(18.dp)
-            ) { Text(category.title, Modifier.padding(18.dp), style = MaterialTheme.typography.titleMedium) }
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("★  ${customTheme.name}", fontWeight = FontWeight.SemiBold)
+                    Text("Imported theme", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 145.dp),
+            contentPadding = PaddingValues(bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(designCategories, key = { it.title }) { category ->
+                Card(
+                    Modifier.fillMaxWidth().clickable { onSelect(category.title) },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(category.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("${category.styles.size} styles", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
         }
     }
 }
