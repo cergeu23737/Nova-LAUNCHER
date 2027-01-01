@@ -44,7 +44,10 @@ class MainActivity : ComponentActivity() {
             var background by remember { mutableStateOf("#101116") }
             var surface by remember { mutableStateOf("#1A1C23") }
             var primary by remember { mutableStateOf("#B8C7FF") }
+            var secondary by remember { mutableStateOf("#8296BE") }
+            var muted by remember { mutableStateOf("#BEC2CD") }
             var onBackground by remember { mutableStateOf("#FFFFFF") }
+            var cornerRadius by remember { mutableStateOf("18") }
             var status by remember { mutableStateOf("Edit the details, then export your .theme-nova file.") }
 
             val saveFile = rememberLauncherForActivityResult(
@@ -64,7 +67,10 @@ class MainActivity : ComponentActivity() {
                                 .put("background", background.trim())
                                 .put("surface", surface.trim())
                                 .put("primary", primary.trim())
+                                .put("secondary", secondary.trim())
+                                .put("muted", muted.trim())
                                 .put("onBackground", onBackground.trim()))
+                            .put("cornerRadiusDp", cornerRadius.toIntOrNull() ?: 18)
                         when (val validation = NovaOctaviaPower.parse(json.toString())) {
                             is ThemeParseResult.Success -> Unit
                             is ThemeParseResult.Error -> error(validation.message)
@@ -95,7 +101,10 @@ class MainActivity : ComponentActivity() {
                         ColorField("Background", background) { background = it }
                         ColorField("Surface", surface) { surface = it }
                         ColorField("Primary", primary) { primary = it }
+                        ColorField("Secondary", secondary) { secondary = it }
+                        ColorField("Muted text", muted) { muted = it }
                         ColorField("Text", onBackground) { onBackground = it }
+                        OutlinedTextField(value = cornerRadius, onValueChange = { cornerRadius = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Corner radius · 4–32 dp") }, singleLine = true)
                         Row(
                             Modifier.fillMaxWidth().background(Color(0xFF1A1C23), RoundedCornerShape(16.dp)).padding(14.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -108,8 +117,8 @@ class MainActivity : ComponentActivity() {
                         Button(
                             onClick = { saveFile.launch(name.trim().ifBlank { "My-Nova-Theme" } + ".theme-nova") },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = name.isNotBlank() && listOf(background, surface, primary, onBackground)
-                                .all { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }
+                            enabled = name.isNotBlank() && listOf(background, surface, primary, secondary, muted, onBackground)
+                                .all { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) } && (cornerRadius.toIntOrNull() ?: 0) in 4..32
                         ) { Text("Export .theme-nova") }
                         Text(status, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
                     }
