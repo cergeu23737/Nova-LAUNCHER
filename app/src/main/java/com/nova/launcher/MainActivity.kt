@@ -94,7 +94,16 @@ class MainActivity : ComponentActivity() {
                             customTheme = importedTheme,
                             message = importMessage,
                             onImport = { themePicker.launch(arrayOf("*/*")) },
-                            onSelect = { selectedCategory = it }
+                            onSelect = {
+                                if (it == "Custom" && importedTheme != null) {
+                                    selectedCategory = "Custom"
+                                    selectedStyle = importedTheme!!.name
+                                    prefs.edit().putString("category", "Custom")
+                                        .putString("style", importedTheme!!.name).apply()
+                                } else {
+                                    selectedCategory = it
+                                }
+                            }
                         )
                         selectedStyle == null -> StylePicker(
                             category = selectedCategory!!,
@@ -119,22 +128,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun readTheme(uri: Uri): ThemeReadResult = try {
-        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: return ThemeReadResult.Invalid("Could not read this file.")
-        if (bytes.size > 512 * 1024) return ThemeReadResult.Invalid("Theme file is too large (maximum 512 KB).")
-        val raw = bytes.toString(Charsets.UTF_8)
-        val json = JSONObject(raw)
-        if (json.optString("format") != "nova-theme" || json.optInt("version") != 1) {
-            return ThemeReadResult.Invalid("Unsupported theme format. Expected Nova theme version 1.")
+    private fun readTheme(uri: Uri): ThemeReadResult {
+        return try {
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: return ThemeReadResult.Invalid("Could not read this file.")
+            if (bytes.size > 512 * 1024) return ThemeReadResult.Invalid("Theme file is too large (maximum 512 KB).")
+            val raw = bytes.toString(Charsets.UTF_8)
+            val json = JSONObject(raw)
+            if (json.optString("format") != "nova-theme" || json.optInt("version") != 1) {
+                return ThemeReadResult.Invalid("Unsupported theme format. Expected Nova theme version 1.")
+            }
+            val name = json.optString("name").trim()
+            val category = json.optString("category", "Custom").trim().ifEmpty { "Custom" }
+            val style = json.optString("style", name).trim().ifEmpty { name }
+            if (name.isEmpty()) return ThemeReadResult.Invalid("Theme name is missing.")
+            ThemeReadResult.Valid(ImportedTheme(name, category, style, raw))
+        } catch (_: Exception) {
+            ThemeReadResult.Invalid("This file is not a valid Nova theme JSON.")
         }
-        val name = json.optString("name").trim()
-        val category = json.optString("category", "Custom").trim().ifEmpty { "Custom" }
-        val style = json.optString("style", name).trim().ifEmpty { name }
-        if (name.isEmpty()) return ThemeReadResult.Invalid("Theme name is missing.")
-        ThemeReadResult.Valid(ImportedTheme(name, category, style, raw))
-    } catch (_: Exception) {
-        ThemeReadResult.Invalid("This file is not a valid Nova theme JSON.")
     }
 
     private fun parseTheme(raw: String): ImportedTheme? = try {
