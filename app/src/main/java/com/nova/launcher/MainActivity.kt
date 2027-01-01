@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val palette = if (selectedCategory == "Custom") importedTheme?.palette else null
+            val palette = if (selectedCategory == "Custom") importedTheme?.palette else NovaOctaviaPower.preset(selectedStyle.orEmpty())
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Color(palette?.primary ?: android.graphics.Color.rgb(184, 199, 255)),
                 background = Color(palette?.background ?: android.graphics.Color.rgb(16, 17, 22)),
