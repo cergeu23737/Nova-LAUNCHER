@@ -1,0 +1,124 @@
+package com.nova.creator
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            var name by remember { mutableStateOf("My Nova Theme") }
+            var author by remember { mutableStateOf("") }
+            var description by remember { mutableStateOf("") }
+            var background by remember { mutableStateOf("#101116") }
+            var surface by remember { mutableStateOf("#1A1C23") }
+            var primary by remember { mutableStateOf("#B8C7FF") }
+            var onBackground by remember { mutableStateOf("#FFFFFF") }
+            var status by remember { mutableStateOf("Edit the details, then export your .theme-nova file.") }
+
+            val saveFile = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json")
+            ) { uri ->
+                if (uri != null) {
+                    try {
+                        val json = JSONObject()
+                            .put("format", "nova-theme")
+                            .put("version", 1)
+                            .put("name", name.trim())
+                            .put("category", "Custom")
+                            .put("style", name.trim())
+                            .put("author", author.trim())
+                            .put("description", description.trim())
+                            .put("colors", JSONObject()
+                                .put("background", background.trim())
+                                .put("surface", surface.trim())
+                                .put("primary", primary.trim())
+                                .put("onBackground", onBackground.trim()))
+                        contentResolver.openOutputStream(uri)?.use {
+                            it.write(json.toString(2).toByteArray(Charsets.UTF_8))
+                        } ?: error("Cannot open the selected file.")
+                        status = "Theme exported successfully."
+                    } catch (error: Exception) {
+                        status = "Export failed: ${error.message ?: "unknown error"}"
+                    }
+                }
+            }
+
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFB8C7FF))) {
+                Surface(Modifier.fillMaxSize(), color = Color(0xFF101116)) {
+                    Column(
+                        Modifier.fillMaxSize().padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("NOVA CREATOR", color = Color(0xFFB8C7FF), style = MaterialTheme.typography.labelLarge)
+                        Text("Theme editor", style = MaterialTheme.typography.headlineMedium)
+                        Text("Powered by Nova Octavia Power", color = Color.LightGray)
+                        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Theme name") }, singleLine = true)
+                        OutlinedTextField(author, { author = it }, Modifier.fillMaxWidth(), label = { Text("Author") }, singleLine = true)
+                        OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Description") })
+                        Text("Color palette", style = MaterialTheme.typography.titleMedium)
+                        ColorField("Background", background) { background = it }
+                        ColorField("Surface", surface) { surface = it }
+                        ColorField("Primary", primary) { primary = it }
+                        ColorField("Text", onBackground) { onBackground = it }
+                        Row(
+                            Modifier.fillMaxWidth().background(Color(0xFF1A1C23), RoundedCornerShape(16.dp)).padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(background, surface, primary, onBackground).forEach { hex ->
+                                val color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Gray)
+                                Spacer(Modifier.weight(1f).height(34.dp).background(color, RoundedCornerShape(8.dp)))
+                            }
+                        }
+                        Button(
+                            onClick = { saveFile.launch(name.trim().ifBlank { "My-Nova-Theme" } + ".theme-nova") },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = name.isNotBlank() && listOf(background, surface, primary, onBackground)
+                                .all { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }
+                        ) { Text("Export .theme-nova") }
+                        Text(status, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun ColorField(label: String, value: String, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("$label · #RRGGBB") },
+        singleLine = true,
+        isError = !value.matches(Regex("^#[0-9A-Fa-f]{6}$"))
+    )
+}
