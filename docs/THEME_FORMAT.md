@@ -2,12 +2,12 @@
 
 A `.theme-nova` file is a UTF-8 JSON document. It is data-only: scripts, executable code, dynamic imports, and remote code are not supported.
 
-## Version 1 example
+## Version 2 example
 
 ```json
 {
   "format": "nova-theme",
-  "version": 1,
+  "version": 2,
   "name": "My Nova Theme",
   "category": "Custom",
   "style": "My Nova Theme",
@@ -22,11 +22,18 @@ A `.theme-nova` file is a UTF-8 JSON document. It is data-only: scripts, executa
     "secondary": "#8296BE",
     "muted": "#BEC2CD",
     "onBackground": "#FFFFFF"
+  },
+  "visuals": {
+    "layout": "grid",
+    "backgroundStyle": "solid",
+    "tileStyle": "glass",
+    "columns": 3,
+    "showClock": true
   }
 }
 ```
 
-## Supported tokens
+## Palette tokens
 
 | Token | Meaning |
 |---|---|
@@ -39,8 +46,14 @@ A `.theme-nova` file is a UTF-8 JSON document. It is data-only: scripts, executa
 | `onBackground` | Main text color |
 | `cornerRadiusDp` | Component corner radius, clamped to 4–32 dp |
 
-Color values must use six-digit hex notation such as `#AABBCC`. The current importer accepts files up to 512 KB. Missing or malformed optional colors fall back to engine defaults.
+## Visual tokens
 
-## Planned extensions
+| Token | Allowed values | Meaning |
+|---|---|---|
+| `layout` | `grid`, `dashboard`, `list` | Application arrangement |
+| `backgroundStyle` | `solid`, `gradient` | Background treatment reserved for renderer support |
+| `tileStyle` | `flat`, `glass`, `outlined` | Application tile treatment |
+| `columns` | 2–5 | Preferred tile columns; list layout uses one |
+| `showClock` | boolean | Show the clock/greeting heading |
 
-Future compatible versions may add icon treatments, wallpaper references, typography, spacing, widget presets, and packaged image assets. The current v1 engine applies the color palette and shared component corner radius only.
+Version 1 themes remain importable. Missing or invalid optional fields use safe defaults. The importer accepts files up to 512 KB. Themes are data-only and cannot execute code or load remote resources.
