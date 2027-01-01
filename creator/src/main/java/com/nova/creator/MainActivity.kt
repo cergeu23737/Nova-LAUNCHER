@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -131,6 +133,8 @@ class MainActivity : ComponentActivity() {
                         OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Theme name") }, singleLine = true)
                         OutlinedTextField(author, { author = it }, Modifier.fillMaxWidth(), label = { Text("Author") }, singleLine = true)
                         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Description") })
+                        Text("Live preview", style = MaterialTheme.typography.titleMedium)
+                        NovaThemePreview(background, surface, primary, secondary, muted, onBackground, cornerRadius.toIntOrNull()?.coerceIn(4, 32) ?: 18)
                         Text("Color palette", style = MaterialTheme.typography.titleMedium)
                         ColorField("Background", background) { background = it }
                         ColorField("Surface", surface) { surface = it }
@@ -160,6 +164,51 @@ class MainActivity : ComponentActivity() {
                         ) { Text("Export .theme-nova") }
                         Text(status, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
                     }
+                }
+            }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun NovaThemePreview(background: String, surface: String, primary: String, secondary: String, muted: String, onBackground: String, cornerRadius: Int) {
+    fun parse(hex: String, fallback: Long): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color(fallback))
+    val bg = parse(background, 0xFF101116)
+    val panel = parse(surface, 0xFF1A1C23)
+    val accent = parse(primary, 0xFFB8C7FF)
+    val secondaryColor = parse(secondary, 0xFF8296BE)
+    val mutedColor = parse(muted, 0xFFBEC2CD)
+    val textColor = parse(onBackground, 0xFFFFFFFF)
+    val radius = RoundedCornerShape(cornerRadius.dp)
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape((cornerRadius + 4).dp), colors = CardDefaults.cardColors(containerColor = bg)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("9:41", color = mutedColor, style = MaterialTheme.typography.labelSmall)
+                Text("NOVA", color = accent, style = MaterialTheme.typography.labelSmall)
+            }
+            Text("Good morning", color = mutedColor, style = MaterialTheme.typography.labelMedium)
+            Text("Your space.", color = textColor, style = MaterialTheme.typography.headlineSmall)
+            Card(modifier = Modifier.fillMaxWidth(), shape = radius, colors = CardDefaults.cardColors(containerColor = panel)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Search apps", color = mutedColor)
+                    Text("⌕", color = accent)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Phone", "Browser", "Photos", "Music").forEachIndexed { index, label ->
+                    val tile = if (index % 2 == 0) panel else secondaryColor.copy(alpha = 0.22f)
+                    Card(modifier = Modifier.weight(1f), shape = radius, colors = CardDefaults.cardColors(containerColor = tile)) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(listOf("☎", "◎", "▣", "♫")[index], color = accent)
+                            Text(label, color = textColor, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Card(modifier = Modifier.fillMaxWidth(), shape = radius, colors = CardDefaults.cardColors(containerColor = panel)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Home", color = accent, style = MaterialTheme.typography.labelMedium)
+                    Text("Apps     Widgets     Settings", color = mutedColor, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
