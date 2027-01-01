@@ -95,8 +95,10 @@ class MainActivity : ComponentActivity() {
                     secondary = Color(palette?.secondary ?: android.graphics.Color.rgb(130, 150, 190)),
                     background = Color(palette?.background ?: android.graphics.Color.rgb(16, 17, 22)),
                     surface = Color(palette?.card ?: android.graphics.Color.rgb(26, 28, 35)),
+                    surfaceVariant = Color(palette?.surface ?: android.graphics.Color.rgb(45, 47, 55)),
                     onBackground = Color(palette?.onBackground ?: android.graphics.Color.WHITE),
-                    onSurface = Color(palette?.onBackground ?: android.graphics.Color.WHITE)
+                    onSurface = Color(palette?.onBackground ?: android.graphics.Color.WHITE),
+                    onSurfaceVariant = Color(palette?.muted ?: android.graphics.Color.rgb(190, 194, 205))
                 ),
                 shapes = Shapes(
                     small = RoundedCornerShape((radius.value * 0.55f).dp),
