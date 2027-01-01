@@ -37,7 +37,8 @@ jobs:
           name: nova-android-debug-apks
           path: |
             app/build/outputs/apk/debug/*.apk
-            creator/build/outputs/apk/debug/*.apk      - name: Prepare direct APK downloads
+            creator/build/outputs/apk/debug/*.apk
+      - name: Prepare direct APK downloads
         if: github.event_name != 'pull_request'
         run: |
           mkdir -p release-apks
