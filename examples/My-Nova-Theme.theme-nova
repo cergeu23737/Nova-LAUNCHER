@@ -1,0 +1,15 @@
+{
+  "format": "nova-theme",
+  "version": 1,
+  "name": "My Nova Theme",
+  "category": "Custom",
+  "style": "My Nova Theme",
+  "author": "Your name",
+  "description": "A custom theme for Nova Launcher",
+  "colors": {
+    "background": "#101116",
+    "surface": "#1A1C23",
+    "primary": "#B8C7FF",
+    "onBackground": "#FFFFFF"
+  }
+}
