@@ -1,0 +1,4 @@
+Nova Launcher includes adapted brand glyphs from Font Awesome Free 7.3.1 (Apple, Microsoft, Xbox, PlayStation).
+Source: https://github.com/FortAwesome/Font-Awesome
+License: CC BY 4.0 for icons. Copyright Fonticons, Inc.
+These marks identify theme collections only. Nova Launcher is not affiliated with or endorsed by the respective trademark owners.
