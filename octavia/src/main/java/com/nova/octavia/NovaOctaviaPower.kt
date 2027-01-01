@@ -21,7 +21,11 @@ data class NovaPalette(
     val background: Int = Color.rgb(16, 17, 22),
     val surface: Int = Color.rgb(26, 28, 35),
     val primary: Int = Color.rgb(184, 199, 255),
-    val onBackground: Int = Color.WHITE
+    val onBackground: Int = Color.WHITE,
+    val secondary: Int = Color.rgb(130, 150, 190),
+    val muted: Int = Color.rgb(190, 194, 205),
+    val card: Int = Color.rgb(26, 28, 35),
+    val cornerRadiusDp: Int = 18
 )
 
 sealed class ThemeParseResult {
@@ -40,13 +44,21 @@ object NovaOctaviaPower {
             background = Color.rgb(18, 75, 103),
             surface = Color.rgb(31, 125, 151),
             primary = Color.rgb(130, 235, 238),
-            onBackground = Color.WHITE
+            onBackground = Color.WHITE,
+            secondary = Color.rgb(76, 183, 204),
+            muted = Color.rgb(206, 235, 238),
+            card = Color.rgb(31, 125, 151),
+            cornerRadiusDp = 22
         )
         "liquid glass" -> NovaPalette(
             background = Color.rgb(20, 23, 32),
             surface = Color.rgb(47, 53, 68),
             primary = Color.rgb(178, 204, 255),
-            onBackground = Color.WHITE
+            onBackground = Color.WHITE,
+            secondary = Color.rgb(132, 157, 210),
+            muted = Color.rgb(198, 207, 226),
+            card = Color.rgb(47, 53, 68),
+            cornerRadiusDp = 24
         )
         "windows 7" -> NovaPalette(
             background = Color.rgb(25, 61, 83),
@@ -93,7 +105,11 @@ object NovaOctaviaPower {
                 background = color(colors, "background", Color.rgb(16, 17, 22)),
                 surface = color(colors, "surface", Color.rgb(26, 28, 35)),
                 primary = color(colors, "primary", Color.rgb(184, 199, 255)),
-                onBackground = color(colors, "onBackground", Color.WHITE)
+                onBackground = color(colors, "onBackground", Color.WHITE),
+                secondary = color(colors, "secondary", Color.rgb(130, 150, 190)),
+                muted = color(colors, "muted", Color.rgb(190, 194, 205)),
+                card = color(colors, "card", Color.rgb(26, 28, 35)),
+                cornerRadiusDp = json.optInt("cornerRadiusDp", 18).coerceIn(4, 32)
             )
             ThemeParseResult.Success(
                 NovaTheme(
