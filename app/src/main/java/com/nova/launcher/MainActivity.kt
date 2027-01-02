@@ -410,6 +410,14 @@ private fun HomeScreen(
     onOpenApp: (String) -> Unit,
     visuals: com.nova.octavia.NovaVisuals
 ) {
+    if (style.equals("PlayStation 5", true)) {
+        Ps5HomeScreen(
+            language = language, apps = apps, query = query,
+            onQueryChange = onQueryChange, onChangeStyle = onChangeStyle,
+            onOpenApp = onOpenApp
+        )
+        return
+    }
     val accent = MaterialTheme.colorScheme.primary
     val isGlass = style.equals("Liquid Glass", true)
     val isAero = style.equals("Frutiger Aero", true) || style.equals("Windows 7", true)
