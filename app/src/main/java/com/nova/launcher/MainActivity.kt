@@ -37,6 +37,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.Button
@@ -523,148 +525,114 @@ private fun HomeScreen(
 
 
 @Composable
-private fun Ps5HomeScreen(
-    language: String,
-    apps: List<AppEntry>,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onChangeStyle: () -> Unit,
-    onOpenApp: (String) -> Unit
-) {
-    var section by remember { mutableStateOf("Игры") }
-    val sections = listOf(
-        tr(language, "Игры", "Games", "Ігри"),
-        tr(language, "Медиа", "Media", "Медіа"),
-        tr(language, "Библиотека", "Library", "Бібліотека")
-    )
-    val featured = apps.take(8)
+private fun Ps5HomeScreen(language: String, apps: List<AppEntry>, query: String, onQueryChange: (String) -> Unit, onChangeStyle: () -> Unit, onOpenApp: (String) -> Unit) {
+    var section by remember { mutableStateOf(0) }
+    val sections = listOf(tr(language,"Игры","Games","Ігри"),tr(language,"Медиа","Media","Медіа"),tr(language,"Библиотека","Library","Бібліотека"))
     val filtered = apps.filter { it.title.contains(query, ignoreCase = true) }
-    val blue = Color(0xFF6CB8FF)
-    val white = Color(0xFFF4F6FC)
-    Box(Modifier.fillMaxSize().background(
-        Brush.verticalGradient(listOf(Color(0xFF101827), Color(0xFF17263E), Color(0xFF090F1B)))
-    )) {
+    val featured = (if (section == 1) apps.filter {
+        val p = it.packageName.lowercase()
+        listOf("youtube","netflix","spotify","twitch","video","media","music").any(p::contains)
+    } else apps).take(10)
+    val blue = Color(0xFF78BFFF)
+    val white = Color(0xFFF4F7FF)
+    val muted = Color(0xFF9EACC2)
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF07101F),Color(0xFF14253F),Color(0xFF080D18))))) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(Color(0xFF4388D8).copy(alpha = .17f), size.width * .58f,
-                center = androidx.compose.ui.geometry.Offset(size.width * .82f, size.height * .18f))
-            drawCircle(Color(0xFF8ABFFF).copy(alpha = .07f), size.width * .34f,
-                center = androidx.compose.ui.geometry.Offset(size.width * .12f, size.height * .76f))
+            drawCircle(Color(0xFF367FD0).copy(alpha=.18f),size.width*.72f,center=androidx.compose.ui.geometry.Offset(size.width*.88f,size.height*.16f))
+            drawCircle(Color(0xFF8CC8FF).copy(alpha=.055f),size.width*.48f,center=androidx.compose.ui.geometry.Offset(size.width*.08f,size.height*.82f))
+            for (i in 0..22) drawCircle(Color.White.copy(alpha=if(i%3==0).48f else .20f),if(i%4==0)2.2f else 1.1f,center=androidx.compose.ui.geometry.Offset(i*137f%size.width,i*83f%(size.height*.72f)))
         }
-        Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=18.dp,end=18.dp,top=14.dp,bottom=28.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("NOVA  /  PLAYSTATION", color = blue, fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 2.sp, maxLines = 1)
-                    Text("Добро пожаловать", color = white, fontSize = 25.sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("NOVA  /  PLAYSTATION",color=blue,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.1.sp,maxLines=1)
+                    Text(tr(language,"Главный экран","Home","Головний екран"),color=white,fontSize=25.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
                 }
-                OutlinedButton(onClick = onChangeStyle, shape = RoundedCornerShape(50)) {
-                    Text(tr(language, "Темы", "Themes", "Теми"))
+                OutlinedButton(onClick=onChangeStyle,shape=RoundedCornerShape(50),contentPadding=PaddingValues(horizontal=13.dp,vertical=7.dp)) {
+                    Text(tr(language,"Темы","Themes","Теми"),fontSize=12.sp)
                 }
             }
-            Spacer(Modifier.height(18.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                sections.forEach { item ->
-                    val active = section == item
-                    Column(Modifier.clickable { section = item }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(item, color = if (active) white else Color(0xFF9BA8BB),
-                            fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1)
+            Spacer(Modifier.height(17.dp))
+            Row(horizontalArrangement=Arrangement.spacedBy(22.dp),verticalAlignment=Alignment.CenterVertically) {
+                sections.forEachIndexed { index,label ->
+                    val active=section==index
+                    Column(Modifier.clickable { section=index },horizontalAlignment=Alignment.CenterHorizontally) {
+                        Text(label,color=if(active)white else muted,fontSize=14.sp,fontWeight=if(active)FontWeight.Bold else FontWeight.Medium,maxLines=1)
                         Spacer(Modifier.height(7.dp))
-                        Box(Modifier.width(if (active) 30.dp else 0.dp).height(2.dp)
-                            .background(blue, RoundedCornerShape(2.dp)))
+                        Box(Modifier.width(if(active)27.dp else 0.dp).height(2.dp).background(blue,RoundedCornerShape(2.dp)))
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            if (section != sections[2]) {
-                Text(
-                    if (section == sections[0]) tr(language, "Недавно запущенные", "Recently played", "Нещодавно запущені")
-                    else tr(language, "Ваши приложения", "Your media apps", "Ваші медіапрограми"),
-                    color = white, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(12.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
-                    lazyItems(featured, key = { it.packageName }) { app ->
-                        Card(
-                            Modifier.size(width = 176.dp, height = 178.dp).clickable { onOpenApp(app.packageName) },
-                            shape = RoundedCornerShape(15.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF26364D).copy(alpha = .92f)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .10f))
-                        ) {
+            Spacer(Modifier.height(19.dp))
+            Box(Modifier.fillMaxWidth().height(188.dp).border(1.dp,Color.White.copy(alpha=.15f),RoundedCornerShape(20.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF193B65),Color(0xFF101D36),Color(0xFF34234F))),RoundedCornerShape(20.dp))) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val w=size.width; val h=size.height
+                    drawCircle(Color(0xFF9AD4FF).copy(alpha=.78f),h*.19f,center=androidx.compose.ui.geometry.Offset(w*.78f,h*.32f))
+                    drawCircle(Color(0xFFB7DEFF).copy(alpha=.13f),h*.30f,center=androidx.compose.ui.geometry.Offset(w*.78f,h*.32f))
+                    val back=androidx.compose.ui.graphics.Path().apply { moveTo(0f,h*.78f);lineTo(w*.28f,h*.32f);lineTo(w*.47f,h*.69f);lineTo(w*.68f,h*.40f);lineTo(w,h*.78f);lineTo(w,h);lineTo(0f,h);close() }
+                    drawPath(back,Brush.linearGradient(listOf(Color(0xFF5078A8),Color(0xFF172A49))))
+                    val front=androidx.compose.ui.graphics.Path().apply { moveTo(0f,h*.91f);lineTo(w*.30f,h*.61f);lineTo(w*.52f,h*.88f);lineTo(w*.77f,h*.57f);lineTo(w,h*.86f);lineTo(w,h);lineTo(0f,h);close() }
+                    drawPath(front,Brush.linearGradient(listOf(Color(0xFF1B426C),Color(0xFF0A1428))))
+                    drawLine(Color(0xFF8BCBFF).copy(alpha=.55f),androidx.compose.ui.geometry.Offset(w*.08f,h*.91f),androidx.compose.ui.geometry.Offset(w*.92f,h*.91f),strokeWidth=1.5f)
+                }
+                Column(Modifier.align(Alignment.BottomStart).padding(17.dp)) {
+                    Text("PLAY YOUR WAY",color=Color(0xFFB8DCFF),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+                    Text(tr(language,"Твоя библиотека","Your library","Твоя бібліотека"),color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Bold)
+                    Text(tr(language,"Все приложения — в одном месте","All your apps in one place","Усі програми — в одному місці"),color=Color.White.copy(alpha=.82f),fontSize=11.sp)
+                }
+                Box(Modifier.align(Alignment.TopEnd).padding(14.dp).background(Color(0xFF071426).copy(alpha=.55f),RoundedCornerShape(50)).padding(horizontal=10.dp,vertical=6.dp)) {
+                    Text("NOVA  •  PS5",color=Color.White,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(when(section){0->tr(language,"Запуск приложений","Start playing","Запуск програм");1->tr(language,"Медиа-приложения","Media apps","Медіапрограми");else->tr(language,"Вся библиотека","Your library","Уся бібліотека")},color=white,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+                    Text("\${featured.size} "+tr(language,"приложений","apps","програм"),color=muted,fontSize=11.sp)
+                }
+                Text("NOVA",color=blue,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+            }
+            Spacer(Modifier.height(11.dp))
+            if(section!=2 && featured.isNotEmpty()) {
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(end=3.dp)) {
+                    lazyItems(featured,key={it.packageName}) { app ->
+                        Card(Modifier.size(width=146.dp,height=158.dp).clickable { onOpenApp(app.packageName) },shape=RoundedCornerShape(16.dp),
+                            colors=CardDefaults.cardColors(containerColor=Color(0xFF172944)),border=androidx.compose.foundation.BorderStroke(1.dp,Color.White.copy(alpha=.12f))) {
                             Box(Modifier.fillMaxSize()) {
-                                Box(Modifier.fillMaxWidth().height(112.dp).background(
-                                    Brush.linearGradient(listOf(Color(0xFF344F70), Color(0xFF17263C)))
-                                ), contentAlignment = Alignment.Center) {
-                                    AndroidView(factory = { context -> ImageView(context).apply {
-                                        scaleType = ImageView.ScaleType.FIT_CENTER
-                                        setImageDrawable(app.icon)
-                                    } }, modifier = Modifier.size(62.dp))
+                                Canvas(Modifier.fillMaxSize()) {
+                                    drawRect(Brush.linearGradient(listOf(Color(0xFF315D8D),Color(0xFF17233F),Color(0xFF34264F))))
+                                    drawCircle(Color(0xFF8CCBFF).copy(alpha=.22f),size.width*.45f,center=androidx.compose.ui.geometry.Offset(size.width*.82f,size.height*.12f))
                                 }
-                                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp)) {
-                                    Text(app.title, color = white, fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    Text(tr(language, "Запустить", "Open", "Запустити"),
-                                        color = Color(0xFFB5C6DD), fontSize = 11.sp)
+                                AndroidView(factory={context->ImageView(context).apply{scaleType=ImageView.ScaleType.FIT_CENTER;setImageDrawable(app.icon)}},modifier=Modifier.align(Alignment.Center).padding(bottom=28.dp).size(56.dp))
+                                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0xCC091426)).padding(horizontal=10.dp,vertical=8.dp)) {
+                                    Text(app.title,color=white,fontSize=12.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
+                                    Text(tr(language,"Открыть","Open","Відкрити"),color=Color(0xFF9BCBFA),fontSize=10.sp)
                                 }
                             }
                         }
                     }
                 }
-            } else {
-                Text(tr(language, "Коллекция", "Collection", "Колекція"),
-                    color = white, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            }
+            } else if(featured.isEmpty() && section!=2) Text(tr(language,"Медиа-приложения не найдены","No media apps detected","Медіапрограм не знайдено"),color=muted,fontSize=12.sp)
             Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (section == sections[2]) tr(language, "Все приложения", "All applications", "Усі програми")
-                        else tr(language, "В вашей библиотеке", "In your library", "У вашій бібліотеці"),
-                        color = white, fontSize = 17.sp, fontWeight = FontWeight.SemiBold
-                    )
-                    Text("${filtered.size} " + tr(language, "элементов", "items", "елементів"),
-                        color = Color(0xFF9BA8BB), fontSize = 12.sp)
-                }
-            }
-            OutlinedTextField(
-                value = query, onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp),
-                singleLine = true,
-                placeholder = { Text(tr(language, "Поиск в библиотеке", "Search library", "Пошук у бібліотеці")) },
-                shape = RoundedCornerShape(14.dp)
-            )
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                items(filtered, key = { it.packageName }) { app ->
-                    Card(
-                        Modifier.fillMaxWidth().height(104.dp).clickable { onOpenApp(app.packageName) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF202E43).copy(alpha = .94f)),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .08f))
-                    ) {
-                        Column(Modifier.fillMaxSize().padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center) {
-                            AndroidView(factory = { context -> ImageView(context).apply {
-                                scaleType = ImageView.ScaleType.FIT_CENTER
-                                setImageDrawable(app.icon)
-                            } }, modifier = Modifier.size(42.dp))
-                            Text(app.title, color = white, fontSize = 11.sp,
-                                textAlign = TextAlign.Center, maxLines = 1,
-                                modifier = Modifier.padding(top = 7.dp))
+            Text(tr(language,"Библиотека приложений","App library","Бібліотека програм"),color=white,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+            OutlinedTextField(value=query,onValueChange=onQueryChange,modifier=Modifier.fillMaxWidth().padding(top=10.dp,bottom=12.dp),singleLine=true,
+                placeholder={Text(tr(language,"Найти приложение","Find an app","Знайти програму"))},shape=RoundedCornerShape(14.dp))
+            if(filtered.isEmpty()) Text(tr(language,"Ничего не найдено","Nothing found","Нічого не знайдено"),color=muted,modifier=Modifier.padding(vertical=18.dp))
+            else filtered.chunked(3).forEach { rowApps ->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                    rowApps.forEach { app ->
+                        Card(Modifier.weight(1f).height(103.dp).clickable { onOpenApp(app.packageName) },shape=RoundedCornerShape(13.dp),
+                            colors=CardDefaults.cardColors(containerColor=Color(0xFF17263D).copy(alpha=.96f)),border=androidx.compose.foundation.BorderStroke(1.dp,Color.White.copy(alpha=.09f))) {
+                            Column(Modifier.fillMaxSize().padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                                AndroidView(factory={context->ImageView(context).apply{scaleType=ImageView.ScaleType.FIT_CENTER;setImageDrawable(app.icon)}},modifier=Modifier.size(39.dp))
+                                Text(app.title,color=white,fontSize=10.sp,textAlign=TextAlign.Center,maxLines=1,modifier=Modifier.padding(top=6.dp))
+                            }
                         }
                     }
+                    repeat(3-rowApps.size) { Spacer(Modifier.weight(1f)) }
                 }
+                Spacer(Modifier.height(9.dp))
             }
         }
     }
